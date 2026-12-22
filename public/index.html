@@ -3,22 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>프렌즈 홀덤 (2/5 Ante 1,000)</title>
+  <title>프렌즈 홀덤 - Poker Now Edition</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --pn-bg: #242528;
-      --pn-surface: #2d2f33;
-      --pn-surface-2: #36393e;
-      --pn-border: rgba(255, 255, 255, 0.13);
-      --pn-felt-center: #cb1b1b;
-      --pn-felt-mid: #a61111;
-      --pn-felt-edge: #6f0909;
+      --pn-bg: #262729;
+      --pn-surface: #2e3033;
+      --pn-surface-dark: #1d1e20;
+      --pn-border: rgba(255, 255, 255, 0.11);
+      --pn-felt-center: #c91b1b;
+      --pn-felt-mid: #a41212;
+      --pn-felt-edge: #6b0909;
       --pn-rail: #17181a;
-      --pn-rail-border: #2c2e33;
+      --pn-rail-outer: #2f3135;
       --pn-gold: #f5b942;
       --pn-green: #27a663;
-      --pn-red: #dc2626;
+      --pn-red: #c93b2b;
+      --pn-yellow-chip: #e4df47;
       --pn-text: #f3f4f6;
       --pn-muted: #9ca3af;
     }
@@ -27,23 +28,24 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background: var(--pn-bg);
+      background: radial-gradient(circle at 50% 42%, #2c2d30 0%, #212224 100%);
       color: var(--pn-text);
       height: 100vh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      user-select: none;
     }
 
-    /* 입장 모달 */
+    /* 입장 화면 (Poker Now 다크 미니멀 카드) */
     #joinScreen {
       position: fixed;
       inset: 0;
-      background: rgba(14, 15, 18, 0.96);
+      background: rgba(16, 17, 19, 0.96);
       backdrop-filter: blur(8px);
       z-index: 100;
       display: flex;
@@ -52,62 +54,61 @@
       padding: 24px;
     }
     .join-box {
-      background: var(--pn-surface);
-      border: 1px solid var(--pn-border);
-      border-radius: 14px;
+      background: #232427;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
       padding: 28px;
       width: 100%;
-      max-width: 410px;
+      max-width: 400px;
       text-align: center;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
     }
     .join-box h1 {
-      font-size: 25px;
+      font-size: 24px;
       font-weight: 900;
-      letter-spacing: -0.5px;
-      margin-bottom: 6px;
+      letter-spacing: -0.4px;
+      margin-bottom: 5px;
       color: #fff;
     }
     .join-box p {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--pn-muted);
       margin-bottom: 18px;
     }
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #1a1b1e;
+      gap: 5px;
+      background: #18191b;
       padding: 4px;
-      border-radius: 9px;
+      border-radius: 8px;
       border: 1px solid var(--pn-border);
       margin-bottom: 14px;
     }
     .mode-btn {
-      padding: 10px;
-      border-radius: 7px;
+      padding: 9px;
+      border-radius: 6px;
       border: none;
       background: transparent;
       color: var(--pn-muted);
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13.5px;
       cursor: pointer;
       transition: 0.15s;
     }
     .mode-btn.active {
-      background: var(--pn-surface-2);
+      background: #2e3035;
       color: #fff;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
     .join-box input {
       width: 100%;
       padding: 12px 14px;
       margin-bottom: 10px;
-      border-radius: 9px;
-      border: 1px solid var(--pn-border);
-      background: #1a1b1e;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #18191b;
       color: #fff;
-      font-size: 15px;
+      font-size: 14.5px;
     }
     .join-box input:focus {
       outline: none;
@@ -118,17 +119,17 @@
       padding: 13px;
       margin-top: 4px;
       border: none;
-      border-radius: 9px;
+      border-radius: 8px;
       background: var(--pn-green);
       color: #fff;
       font-weight: 900;
-      font-size: 16px;
+      font-size: 15.5px;
       cursor: pointer;
-      transition: 0.15s;
+      letter-spacing: 0.3px;
     }
     .join-box button.submit-btn:hover { filter: brightness(1.08); }
 
-    /* 좌측 상단 세로 레일 (Poker Now 스타일) */
+    /* 좌측 상단 Poker Now 세로 레일 (OPTIONS / LEAVE SEAT / AWAY) */
     .pn-left-rail {
       position: fixed;
       top: 10px;
@@ -139,35 +140,39 @@
       z-index: 35;
     }
     .pn-rail-btn {
-      width: 58px;
+      width: 60px;
       height: 54px;
-      border-radius: 6px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(24, 25, 28, 0.88);
-      color: #9ca3af;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(25, 26, 29, 0.86);
+      color: #8e9299;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 4px;
       cursor: pointer;
-      font-size: 8.5px;
+      font-size: 8px;
       font-weight: 800;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.4px;
       transition: 0.12s;
     }
     .pn-rail-btn:hover {
-      background: #2c2e33;
+      background: #2f3136;
       color: #f3f4f6;
-      border-color: rgba(255,255,255,0.22);
+      border-color: rgba(255,255,255,0.2);
     }
-    .pn-rail-btn .ico {
-      font-size: 17px;
-      line-height: 1;
-      color: #d1d5db;
+    .pn-rail-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: #cfd3da;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
-    /* 방장 상단 한 줄 툴바 (관리자 모드 전용 - 바로 노출) */
+    /* 방장 상단 한 줄 툴바 (관리자 모드 시 바로 노출) */
     .host-top-bar {
       position: fixed;
       top: 10px;
@@ -180,7 +185,7 @@
       z-index: 35;
     }
 
-    /* 우측 상단 블라인드 + 세로 컨트롤 레일 */
+    /* 우측 상단 NLH ~ 블라인드 + 사운드/일시정지/정지 레일 */
     .pn-right-rail {
       position: fixed;
       top: 10px;
@@ -192,11 +197,10 @@
       z-index: 35;
     }
     #blindInfo {
-      color: #d1d5db;
-      font-weight: 700;
-      font-size: 15px;
+      color: #c7cbd1;
+      font-weight: 600;
+      font-size: 16px;
       letter-spacing: 0.3px;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
     }
     .pn-right-icons {
       display: flex;
@@ -204,12 +208,12 @@
       gap: 6px;
     }
     .pn-sq-btn {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 5px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(24, 25, 28, 0.85);
-      color: #d1d5db;
+      border: 1px solid rgba(255,255,255,0.09);
+      background: rgba(25, 26, 29, 0.86);
+      color: #cfd3da;
       font-size: 15px;
       font-weight: 900;
       display: flex;
@@ -217,31 +221,22 @@
       justify-content: center;
       cursor: pointer;
     }
-    .pn-sq-btn:hover { background: #2f3136; color: #fff; }
+    .pn-sq-btn:hover { background: #303237; color: #fff; }
 
-    .badge {
-      background: var(--pn-surface-2);
-      border: 1px solid var(--pn-border);
-      padding: 4px 10px;
-      border-radius: 6px;
-      color: #fff;
-      font-weight: 800;
-      font-size: 12px;
-    }
     .rake-badge {
       background: rgba(245, 185, 66, 0.14);
       border: 1px solid rgba(245, 185, 66, 0.45);
       padding: 5px 10px;
-      border-radius: 6px;
+      border-radius: 5px;
       color: var(--pn-gold);
       font-weight: 800;
       font-size: 12px;
     }
     .btn-sm {
       padding: 6px 11px;
-      border-radius: 6px;
-      border: 1px solid var(--pn-border);
-      background: rgba(24, 25, 28, 0.9);
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(25, 26, 29, 0.92);
       color: var(--pn-text);
       font-size: 12px;
       font-weight: 800;
@@ -249,66 +244,65 @@
       transition: 0.12s;
     }
     .btn-sm:hover { background: #32353b; }
-    .btn-sm.primary { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.55); color: #86efac; }
+    .btn-sm.primary { background: rgba(39, 166, 99, 0.22); border-color: rgba(39, 166, 99, 0.55); color: #86efac; }
     .btn-sm.pause { background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff; }
-    .btn-sm.stop { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+    .btn-sm.stop { background: rgba(220, 38, 38, 0.22); border-color: rgba(220, 38, 38, 0.55); color: #fecaca; }
     .btn-sm.warn { background: rgba(245, 185, 66, 0.2); border-color: rgba(245, 185, 66, 0.55); color: #fde68a; }
 
-    /* 드로어 (일반 핸디 OPTIONS용) */
     .pn-drawer {
       display: none;
       position: fixed;
       top: 10px;
-      left: 74px;
-      width: 220px;
-      background: #222428;
-      border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 8px;
-      padding: 10px;
+      left: 76px;
+      width: 210px;
+      background: #202124;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px;
+      padding: 9px;
       z-index: 60;
       box-shadow: 0 16px 40px rgba(0,0,0,0.75);
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .pn-drawer.open { display: flex; }
 
-    /* 중앙 빨간색 Poker Now 스타일 오벌 테이블 */
+    /* 중앙 빨간색 Poker Now 오벌 테이블 */
     main {
       flex: 1;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 22px 76px 118px 76px;
+      padding: 20px 82px 116px 82px;
     }
     .table-felt {
       position: relative;
       width: 100%;
-      max-width: 1120px;
+      max-width: 1110px;
       height: 100%;
-      max-height: 550px;
-      background: radial-gradient(ellipse at 50% 44%, var(--pn-felt-center) 0%, var(--pn-felt-mid) 68%, var(--pn-felt-edge) 100%);
-      border: 16px solid var(--pn-rail);
-      border-radius: 280px;
+      max-height: 540px;
+      background: radial-gradient(ellipse at 50% 42%, var(--pn-felt-center) 0%, var(--pn-felt-mid) 66%, var(--pn-felt-edge) 100%);
+      border: 17px solid var(--pn-rail);
+      border-radius: 275px;
       box-shadow:
-        0 0 0 2px #2f3136,
-        inset 0 2px 18px rgba(0, 0, 0, 0.72),
-        inset 0 0 70px rgba(0, 0, 0, 0.45),
-        0 26px 55px rgba(0, 0, 0, 0.68);
+        0 0 0 2px var(--pn-rail-outer),
+        inset 0 3px 16px rgba(0, 0, 0, 0.78),
+        inset 0 0 65px rgba(0, 0, 0, 0.42),
+        0 28px 58px rgba(0, 0, 0, 0.65);
     }
     .table-felt::before {
       content: "";
       position: absolute;
-      inset: 14px;
-      border-radius: 264px;
-      border: 1px solid rgba(0, 0, 0, 0.28);
+      inset: 13px;
+      border-radius: 260px;
+      border: 1px solid rgba(0, 0, 0, 0.25);
       pointer-events: none;
     }
 
-    /* 테이블 상단 팟 캡슐 (사진 상단의 어두운 캡슐 + total 배지) */
+    /* 상단 중앙 팟 캡슐 + 우상단 total 배지 (Poker Now 시그니처) */
     .pn-top-pot-wrap {
       position: absolute;
-      top: 13%;
+      top: 12.5%;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
@@ -318,27 +312,27 @@
     }
     .pn-pot-capsule {
       position: relative;
-      min-width: 195px;
+      min-width: 196px;
       height: 44px;
       padding: 0 28px;
       border-radius: 22px;
-      background: rgba(65, 8, 8, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(62, 8, 8, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #f9fafb;
       font-size: 21px;
       font-weight: 700;
-      letter-spacing: 0.4px;
-      box-shadow: inset 0 2px 8px rgba(0,0,0,0.45);
+      letter-spacing: 0.3px;
+      box-shadow: inset 0 2px 7px rgba(0,0,0,0.42);
     }
     .pn-total-pill {
       position: absolute;
       top: -11px;
       right: -12px;
-      background: rgba(45, 8, 8, 0.92);
-      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(42, 7, 7, 0.92);
+      border: 1px solid rgba(255,255,255,0.14);
       color: #e5e7eb;
       font-size: 12px;
       font-weight: 800;
@@ -352,7 +346,7 @@
       font-weight: 700;
     }
 
-    /* 테이블 하단 워터마크 (사진의 POKER NOW 위치) */
+    /* 테이블 하단 중앙 워터마크 (Poker Now 위치) */
     .pn-table-brand {
       position: absolute;
       bottom: 13%;
@@ -360,24 +354,23 @@
       transform: translateX(-50%);
       text-align: center;
       pointer-events: none;
-      user-select: none;
       z-index: 2;
     }
     .pn-table-brand .sub {
       font-size: 8px;
-      letter-spacing: 2.5px;
+      letter-spacing: 2.6px;
       font-weight: 800;
-      color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.16);
     }
     .pn-table-brand .main {
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 900;
       letter-spacing: 1.5px;
-      color: rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.2);
       line-height: 1.05;
     }
 
-    /* 중앙 커뮤니티 보드 */
+    /* 중앙 커뮤니티 보드 (안내 문구 없이 깔끔하게 카드만 표시) */
     .center-board {
       position: absolute;
       top: 50%;
@@ -389,32 +382,21 @@
       gap: 8px;
       z-index: 6;
     }
-    .showdown-timer {
-      background: rgba(18, 20, 24, 0.85);
-      border: 1px solid rgba(245, 185, 66, 0.65);
-      color: #fde68a;
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      display: none;
-    }
     .community-cards {
       display: flex;
       gap: 7px;
-      min-height: 96px;
+      min-height: 94px;
       align-items: center;
       padding: 4px 8px;
-      border-radius: 10px;
     }
 
-    /* 대기 배너 */
+    /* 대기 배너 (Poker Now 화이트 필 배너) */
     .pn-waiting-banner {
       background: #ffffff;
       color: #111827;
       border-radius: 999px;
       padding: 13px 34px;
-      min-width: min(500px, 80vw);
+      min-width: min(490px, 80vw);
       text-align: center;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
       display: flex;
@@ -437,24 +419,23 @@
       background: #27a663;
       color: #ffffff;
       border: none;
-      border-radius: 6px;
+      border-radius: 5px;
       padding: 5px 14px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.4px;
       cursor: pointer;
     }
 
-    /* Poker Now 카드 디자인 (좌상단 숫자+문양 인덱스 + 우하단 큰 문양) */
+    /* Poker Now 스타일 4컬러 카드 */
     .card {
       position: relative;
       width: 66px;
       height: 94px;
       background: #ffffff;
       border-radius: 7px;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.52);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
       border: 1px solid #d1d5db;
-      user-select: none;
       overflow: hidden;
     }
     .card .c-corner {
@@ -464,9 +445,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      line-height: 0.95;
+      line-height: 0.94;
       font-weight: 900;
-      font-size: 21px;
+      font-size: 22px;
       letter-spacing: -1px;
     }
     .card .c-corner .c-s-sm {
@@ -480,35 +461,35 @@
       font-size: 38px;
       line-height: 1;
     }
-    .card.suit-s { color: #111827; }
-    .card.suit-h { color: #dc2626; }
+    .card.suit-s { color: #18181b; }
+    .card.suit-h { color: #d93829; }
     .card.suit-d { color: #2563eb; }
-    .card.suit-c { color: #15803d; }
+    .card.suit-c { color: #16a34a; }
 
-    /* 카드 뒷면 (사진 우측 플레이어 카드처럼 빨간 패턴 + 흰 테두리) */
+    /* 상대 뒷면 카드 (Poker Now 코랄-레드 패턴 + 흰 테두리) */
     .card.hidden {
       background:
         radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 0%, transparent 72%),
-        repeating-linear-gradient(45deg, #c85a53, #c85a53 4px, #b64942 4px, #b64942 8px);
-      border: 2.5px solid #f3f4f6;
+        repeating-linear-gradient(45deg, #c75a52, #c75a52 4px, #b44840 4px, #b44840 8px);
+      border: 2.5px solid #f4f4f5;
     }
     .card.hidden::after {
-      content: "FRIENDS";
+      content: "POKER NOW";
       position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 8px;
+      font-size: 7px;
       font-weight: 900;
-      letter-spacing: 0.8px;
-      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.6px;
+      color: rgba(255,255,255,0.48);
     }
 
-    /* 좌석 옆에 겹쳐 놓는 홀카드 (사진처럼 왼쪽에 나란히/살짝 기울여서 배치) */
+    /* 좌석 옆 홀카드 2장 */
     .card.hole-card {
-      width: 54px;
-      height: 78px;
+      width: 55px;
+      height: 79px;
       border-radius: 6px;
       box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.55);
     }
@@ -543,22 +524,22 @@
       padding: 1px 4px; border-radius: 3px;
     }
 
-    /* 좌석 유닛 (카드 왼쪽 + 네임플레이트 오른쪽 결합형 — 사진과 동일한 구조) */
+    /* 좌석 유닛 */
     .seat {
       position: absolute;
       transform: translate(-50%, -50%);
       z-index: 12;
       transition: 0.2s;
     }
-    .seat.folded { opacity: 0.72; }
+    .seat.folded { opacity: 0.68; }
     .seat.folded .card { filter: brightness(0.45); }
 
-    /* 빈 좌석 (사진의 어두운 사각 빈 슬롯 + 좌상단 좌석번호) */
+    /* 빈 좌석 (어두운 반투명 직사각형 + 좌상단 번호) */
     .seat.empty {
       width: 118px;
       height: 64px;
-      background: rgba(20, 21, 24, 0.48);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(20, 21, 24, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.07);
       border-radius: 4px;
       cursor: pointer;
       display: flex;
@@ -579,10 +560,10 @@
       left: 7px;
       font-size: 13px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.17);
     }
 
-    /* 착석 플레이어 컨테이너: 왼쪽 홀카드 2장 + 오른쪽 정보 박스 */
+    /* 홀카드 + 플레이어 플레이트 결합 유닛 */
     .pn-player-unit {
       position: relative;
       display: flex;
@@ -595,22 +576,23 @@
       z-index: 2;
     }
     .pn-hole-pair .card.hole-card:first-child {
-      transform: rotate(-4deg) translateY(1px);
+      transform: rotate(-3.5deg) translateY(1px);
     }
     .pn-hole-pair .card.hole-card:last-child {
-      margin-left: -10px;
+      margin-left: -9px;
       transform: rotate(3deg);
     }
     .pn-plate {
       position: relative;
-      min-width: 122px;
+      min-width: 124px;
       background: rgba(23, 24, 27, 0.94);
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
       border-radius: 6px;
       padding: 8px 12px 8px 16px;
       text-align: left;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
       z-index: 3;
+      overflow: hidden;
     }
     .pn-plate .p-name {
       font-size: 13px;
@@ -629,23 +611,35 @@
       letter-spacing: -0.2px;
     }
 
-    /* 내 턴 강조: 사진 하단 중앙 플레이어처럼 흰색 배경 + 검은 글씨 */
+    /* 턴 활성화 시 화이트 플레이트 반전 (Poker Now 핵심 디테일) */
     .seat.active-turn .pn-plate {
       background: #ffffff;
       border-color: #ffffff;
       box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 10px 24px rgba(0, 0, 0, 0.65);
     }
-    .seat.active-turn .pn-plate .p-name {
-      color: #374151;
+    .seat.active-turn .pn-plate .p-name { color: #374151; }
+    .seat.active-turn .pn-plate .p-stack { color: #111827; }
+
+    /* 플레이트 하단 초록색 타이머 바 */
+    .action-bar-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(0, 0, 0, 0.18);
     }
-    .seat.active-turn .pn-plate .p-stack {
-      color: #111827;
+    .action-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: #27a663;
+      transition: width 0.1s linear;
     }
 
-    /* 쇼다운 승자 강조 & 좌석 위 +스택 배지 */
+    /* 쇼다운 승자 강조 & +스택 배지 */
     @keyframes winnerPulse {
       0%, 100% { box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.65), 0 0 22px rgba(245, 185, 66, 0.45); }
-      50% { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.75), 0 0 32px rgba(245, 185, 66, 0.75); }
+      50% { box-shadow: 0 0 0 4px rgba(39, 166, 99, 0.75), 0 0 32px rgba(245, 185, 66, 0.75); }
     }
     .seat.showdown-winner .pn-plate {
       border-color: var(--pn-gold);
@@ -658,7 +652,7 @@
       transform: translateX(-50%);
       padding: 3px 11px;
       border-radius: 999px;
-      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      background: linear-gradient(180deg, #27a663 0%, #15803d 100%);
       border: 1.5px solid #fde68a;
       color: #ffffff;
       font-size: 13px;
@@ -668,23 +662,7 @@
       z-index: 8;
     }
 
-    /* 액션 타이머 바 */
-    .action-bar-wrap {
-      width: 100%;
-      height: 4px;
-      background: rgba(0, 0, 0, 0.25);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 5px;
-    }
-    .action-bar-fill {
-      height: 100%;
-      width: 100%;
-      background: #27a663;
-      transition: width 0.1s linear;
-    }
-
-    /* 테이블 안쪽 노란색 원형 베팅 칩 & 흰색 D 버튼 (사진과 동일한 위치/모양) */
+    /* 테이블 안쪽 노란색 원형 베팅 칩 & 흰색 D 버튼 */
     .pn-bet-orbit {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -699,7 +677,7 @@
       height: 34px;
       padding: 0 8px;
       border-radius: 999px;
-      background: #e5df45;
+      background: var(--pn-yellow-chip);
       border: 2px dashed rgba(60, 58, 10, 0.45);
       color: #18181b;
       font-size: 12px;
@@ -731,7 +709,7 @@
       left: 50%;
       transform: translateX(-50%);
       background: rgba(16, 18, 21, 0.92);
-      border: 1px solid rgba(34, 197, 94, 0.55);
+      border: 1px solid rgba(39, 166, 99, 0.55);
       padding: 1px 8px;
       border-radius: 5px;
       font-size: 11px;
@@ -822,7 +800,7 @@
       cursor: pointer;
     }
 
-    /* 하단 영역: 좌측 채팅/로그 + 우측 하단 Poker Now 아웃라인 액션 버튼 */
+    /* 하단 좌측 Poker Now 채팅/로그 + 우측 하단 액션 바 */
     footer {
       position: fixed;
       left: 0;
@@ -831,15 +809,21 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding: 0 12px 10px 12px;
+      padding: 0 10px 10px 10px;
       gap: 12px;
       z-index: 28;
       pointer-events: none;
     }
     footer > * { pointer-events: auto; }
 
+    .pn-bottom-left {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      width: min(510px, 48vw);
+    }
     .chat-wrap {
-      width: min(470px, 46vw);
+      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -853,19 +837,19 @@
       letter-spacing: 0.5px;
     }
     .pn-log-link {
-      background: rgba(24, 25, 28, 0.88);
-      border: 1px solid rgba(255,255,255,0.1);
-      padding: 4px 9px;
+      background: rgba(23, 24, 27, 0.9);
+      border: 1px solid rgba(255,255,255,0.09);
+      padding: 4px 10px;
       border-radius: 4px;
-      color: #d1d5db;
+      color: #c5c9d0;
       cursor: pointer;
     }
-    .pn-log-link:hover { color: #fff; border-color: rgba(255,255,255,0.25); }
+    .pn-log-link:hover { color: #fff; border-color: rgba(255,255,255,0.22); }
     .chat-messages {
       height: 76px;
       background: rgba(34, 36, 40, 0.92);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 4px;
       padding: 7px 11px;
       overflow-y: auto;
       font-size: 12.5px;
@@ -876,25 +860,49 @@
     .chat-row input {
       flex: 1;
       padding: 7px 10px;
-      border-radius: 5px;
-      border: 1px solid var(--pn-border);
-      background: #1b1c1f;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #1a1b1e;
       color: #fff;
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .chat-row input:focus { outline: none; border-color: var(--pn-green); }
     .chat-row button {
       padding: 7px 12px;
-      border-radius: 5px;
-      border: 1px solid var(--pn-border);
-      background: var(--pn-surface-2);
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #303237;
       color: #fff;
       font-weight: 800;
       font-size: 12px;
       cursor: pointer;
     }
 
-    /* 우측 하단 액션 영역 (사진의 YOUR TURN + 하단 4칸 아웃라인 버튼 스타일) */
+    /* Poker Now 채팅 우측 미니 미디어 레일 (JOIN / 캠 / 마이크 아이콘 데코) */
+    .pn-media-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 9px;
+      background: rgba(23, 24, 27, 0.88);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 4px;
+      color: #9ca3af;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .pn-media-rail svg {
+      width: 15px;
+      height: 15px;
+      stroke: #9ca3af;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    /* 우측 하단 액션 영역 (Poker Now 아웃라인 버튼 + YOUR TURN 표시) */
     .action-panel {
       display: flex;
       flex-direction: column;
@@ -915,7 +923,7 @@
       width: 13px;
       height: 13px;
       border-radius: 50%;
-      background: #e5df45;
+      background: var(--pn-yellow-chip);
       display: inline-block;
     }
     .raise-controls {
@@ -924,10 +932,10 @@
       gap: 7px;
       flex-wrap: wrap;
       justify-content: flex-end;
-      background: rgba(24, 25, 28, 0.94);
-      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(23, 24, 27, 0.94);
+      border: 1px solid rgba(255,255,255,0.12);
       padding: 6px 11px;
-      border-radius: 7px;
+      border-radius: 6px;
       font-size: 12.5px;
     }
     .raise-controls input[type="range"] {
@@ -945,49 +953,64 @@
     .preset-btn {
       padding: 5px 10px;
       border-radius: 5px;
-      border: 1px solid rgba(255,255,255,0.16);
-      background: rgba(28, 30, 34, 0.92);
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(26, 28, 31, 0.92);
       color: #e5e7eb;
       font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
     }
     .preset-btn:hover:not(:disabled) { border-color: #27a663; color: #fff; }
-    .preset-btn.allin-btn { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    .preset-btn.allin-btn { border-color: rgba(201, 59, 43, 0.6); color: #fca5a5; }
 
-    /* 사진 우측 하단의 깔끔한 아웃라인 액션 버튼 */
+    /* Poker Now 하단 아웃라인 버튼 (우상단 단축키 힌트 C / R / F 포함) */
     .action-btns {
       display: flex;
       gap: 8px;
       justify-content: flex-end;
     }
     .act-btn {
-      min-width: 116px;
-      height: 52px;
+      position: relative;
+      min-width: 122px;
+      height: 54px;
       padding: 0 18px;
-      border-radius: 7px;
-      background: rgba(24, 25, 28, 0.92);
+      border-radius: 6px;
+      background: rgba(23, 24, 27, 0.92);
       font-weight: 800;
       font-size: 15px;
       letter-spacing: 0.2px;
       cursor: pointer;
       transition: 0.12s;
     }
+    .act-btn .key-hint {
+      position: absolute;
+      top: 4px;
+      right: 7px;
+      font-size: 9.5px;
+      font-weight: 800;
+      opacity: 0.7;
+    }
     .act-call {
       border: 2px solid #27a663;
       color: #e5e7eb;
     }
+    .act-call .key-hint { color: #27a663; }
     .act-call:hover:not(:disabled) { background: rgba(39, 166, 99, 0.2); color: #fff; }
+
     .act-raise {
       border: 2px solid #27a663;
       color: #e5e7eb;
     }
+    .act-raise .key-hint { color: #27a663; }
     .act-raise:hover:not(:disabled) { background: rgba(39, 166, 99, 0.2); color: #fff; }
+
     .act-fold {
-      border: 2px solid #dc2626;
+      border: 2px solid #c93b2b;
       color: #e5e7eb;
     }
-    .act-fold:hover:not(:disabled) { background: rgba(220, 38, 38, 0.22); color: #fff; }
+    .act-fold .key-hint { color: #c93b2b; }
+    .act-fold:hover:not(:disabled) { background: rgba(201, 59, 43, 0.22); color: #fff; }
+
     .act-btn:disabled, .preset-btn:disabled {
       opacity: 0.34;
       cursor: not-allowed;
@@ -1006,8 +1029,8 @@
       gap: 7px;
       padding: 10px 14px;
       border-radius: 6px;
-      border: 1.5px solid rgba(255,255,255,0.18);
-      background: rgba(24, 25, 28, 0.92);
+      border: 1.5px solid rgba(255,255,255,0.16);
+      background: rgba(23, 24, 27, 0.92);
       color: #9ca3af;
       font-size: 13px;
       font-weight: 800;
@@ -1024,42 +1047,28 @@
       font-size: 11px;
       color: transparent;
     }
-    .pre-act-btn.selected {
-      border-color: #27a663;
-      color: #86efac;
-    }
-    .pre-act-btn.selected .chk-box {
-      border-color: #27a663;
-      background: #27a663;
-      color: #052e16;
-    }
-    .pre-act-btn.fold-opt.selected {
-      border-color: #dc2626;
-      color: #fca5a5;
-    }
-    .pre-act-btn.fold-opt.selected .chk-box {
-      border-color: #dc2626;
-      background: #dc2626;
-      color: #fff;
-    }
+    .pre-act-btn.selected { border-color: #27a663; color: #86efac; }
+    .pre-act-btn.selected .chk-box { border-color: #27a663; background: #27a663; color: #052e16; }
+    .pre-act-btn.fold-opt.selected { border-color: #c93b2b; color: #fca5a5; }
+    .pre-act-btn.fold-opt.selected .chk-box { border-color: #c93b2b; background: #c93b2b; color: #fff; }
 
     .showdown-reveal-panel {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 7px;
-      background: rgba(24, 25, 28, 0.95);
+      background: rgba(23, 24, 27, 0.95);
       border: 1px solid rgba(245, 185, 66, 0.5);
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 7px;
     }
     .showdown-reveal-title { font-size: 12px; font-weight: 800; color: var(--pn-gold); }
     .showdown-reveal-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .show-card-opt-btn {
       padding: 7px 12px;
-      border-radius: 6px;
+      border-radius: 5px;
       border: 1px solid var(--pn-border);
-      background: var(--pn-surface-2);
+      background: #2f3136;
       color: #fff;
       font-size: 12px;
       font-weight: 800;
@@ -1080,9 +1089,9 @@
       padding: 18px;
     }
     .log-modal-card, .modal-card {
-      background: var(--pn-surface);
-      border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 12px;
+      background: #252629;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
       padding: 20px;
       width: 100%;
       max-width: 640px;
@@ -1107,9 +1116,9 @@
       min-height: 240px;
       max-height: 55vh;
       overflow-y: auto;
-      background: #17181b;
+      background: #18191b;
       border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
+      border-radius: 7px;
       padding: 12px;
       font-size: 13px;
       line-height: 1.65;
@@ -1122,19 +1131,19 @@
     }
     .ledger-table th { color: var(--pn-gold); font-weight: 800; }
     .section-box {
-      background: #1d1e22;
+      background: #1c1d20;
       border: 1px solid var(--pn-border);
-      border-radius: 9px;
+      border-radius: 8px;
       padding: 12px 14px;
     }
     .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; gap: 8px; }
     .row input[type="number"] {
       width: 115px;
       padding: 6px 9px;
-      background: var(--pn-surface);
+      background: #2b2d31;
       border: 1px solid var(--pn-border);
       color: #fff;
-      border-radius: 6px;
+      border-radius: 5px;
       font-size: 13px;
     }
 
@@ -1145,8 +1154,9 @@
       .pn-plate { min-width: 96px; padding: 5px 8px 5px 12px; }
       .pn-plate .p-name { font-size: 11px; }
       .pn-plate .p-stack { font-size: 12.5px; }
-      .chat-wrap { width: 44vw; }
-      .act-btn { min-width: 84px; height: 44px; font-size: 13px; padding: 0 10px; }
+      .pn-bottom-left { width: 45vw; }
+      .pn-media-rail { display: none; }
+      .act-btn { min-width: 86px; height: 44px; font-size: 13px; padding: 0 10px; }
     }
   </style>
 </head>
@@ -1155,7 +1165,7 @@
   <div id="joinScreen">
     <div class="join-box">
       <h1>♠️ 프렌즈 홀덤</h1>
-      <p>2,000 / 5,000 (Ante 1,000) · 4컬러 덱</p>
+      <p>2,000 / 5,000 (Ante 1,000) · Poker Now Style</p>
       <div class="mode-switch">
         <button type="button" class="mode-btn active" id="modeHandyBtn" onclick="setMode('HANDY')">핸디 접속</button>
         <button type="button" class="mode-btn" id="modeHostBtn" onclick="setMode('HOST')">방장 관리자 모드</button>
@@ -1167,19 +1177,23 @@
     </div>
   </div>
 
-  <!-- 일반 핸디용 좌측 상단 세로 아이콘 레일 (사진 왼쪽 상단 동일) -->
+  <!-- 좌측 상단 Poker Now 세로 레일 (일반 핸디 전용) -->
   <div class="pn-left-rail" id="handyLeftRail">
     <button type="button" class="pn-rail-btn" onclick="toggleOptionsDrawer()">
-      <span class="ico">☰</span>
+      <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
       <span>OPTIONS</span>
     </button>
     <button type="button" class="pn-rail-btn" id="railLeaveBtn" style="display:none;" onclick="socket.emit('standUp')">
-      <span class="ico">🚪</span>
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>LEAVE SEAT</span>
+    </button>
+    <button type="button" class="pn-rail-btn" id="railAwayBtn" style="display:none;" onclick="socket.emit('standUp')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M9 20l1-7-2-2V8h8v3l-2 2 1 7"/></svg>
       <span>AWAY</span>
     </button>
   </div>
 
-  <!-- 방장 관리자용 좌측 상단 한 줄 버튼 바 (누르지 않고 바로 노출) -->
+  <!-- 방장 관리자용 좌측 상단 한 줄 버튼 바 -->
   <div class="host-top-bar" id="hostTopToolbar">
     <button class="btn-sm primary" id="startHandBtn" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
     <button class="btn-sm pause" id="pauseBtn" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
@@ -1189,10 +1203,10 @@
     <button class="btn-sm primary" id="drawerDownloadLogBtn" onclick="downloadLogs()">⬇ 로그 저장</button>
     <button class="btn-sm" onclick="copyInviteLink()">🔗 초대 링크</button>
     <span class="rake-badge" id="totalRakeBadge" style="display:none;">🏦 0</span>
-    <span id="pendingBadge" style="display:none; background:#f5b942; color:#111827; padding:4px 9px; border-radius:6px; font-weight:900; font-size:12px; cursor:pointer;" onclick="openHostModal()">착석요청: 0</span>
+    <span id="pendingBadge" style="display:none; background:#f5b942; color:#111827; padding:4px 9px; border-radius:5px; font-weight:900; font-size:12px; cursor:pointer;" onclick="openHostModal()">착석요청: 0</span>
   </div>
 
-  <!-- 우측 상단 블라인드 + 사운드/일시정지/정지 레일 (사진 우측 상단 동일) -->
+  <!-- 우측 상단 NLH ~ 블라인드 + 사운드/일시정지/정지 레일 -->
   <div class="pn-right-rail">
     <div id="blindInfo">NLH ~ 2000 / 5000 (A:1000)</div>
     <div class="pn-right-icons">
@@ -1211,7 +1225,7 @@
 
   <main>
     <div class="table-felt" id="tableFelt">
-      <!-- 상단 중앙 팟 캡슐 + total 배지 (사진 상단 중앙 동일) -->
+      <!-- 상단 중앙 팟 캡슐 + 우상단 total 배지 -->
       <div class="pn-top-pot-wrap">
         <div class="pn-pot-capsule">
           <span id="potDisplay">0</span>
@@ -1219,9 +1233,8 @@
         </div>
       </div>
 
-      <!-- 중앙 커뮤니티 보드 -->
+      <!-- 중앙 커뮤니티 보드 (안내 멘트 제거됨) -->
       <div class="center-board">
-        <div class="showdown-timer" id="showdownTimer">쇼다운 4.0초</div>
         <div class="community-cards" id="communityCards" style="display:none;"></div>
         <div class="pn-waiting-banner" id="waitingBanner">
           <div class="pn-waiting-title">🕒 Waiting for the game to start</div>
@@ -1233,25 +1246,32 @@
         <div class="host-preview-board" id="hostPreviewBoard"></div>
       </div>
 
-      <!-- 테이블 하단 은은한 워터마크 (사진 하단 중앙 동일) -->
+      <!-- 테이블 하단 중앙 워터마크 -->
       <div class="pn-table-brand">
         <div class="sub">POWERED BY</div>
-        <div class="main">FRIENDS HOLDEM</div>
+        <div class="main">POKER NOW</div>
       </div>
     </div>
   </main>
 
   <footer>
-    <div class="chat-wrap">
-      <div class="pn-log-strip">
-        <span class="pn-log-link" id="tabLogBtn" onclick="openLogLedgerModal('LOG')" style="display:none; color:#fde68a;">LOG / LEDGER</span>
-        <span class="pn-log-link" id="tabChatBtn" onclick="switchChatTab('CHAT')">CHAT</span>
-        <span class="pn-log-link" id="stripDownloadLogBtn" onclick="downloadLogs()" style="display:none; color:#86efac;">⬇ 로그 다운로드</span>
+    <div class="pn-bottom-left">
+      <div class="chat-wrap">
+        <div class="pn-log-strip">
+          <span class="pn-log-link" id="tabLogBtn" onclick="openLogLedgerModal('LOG')" style="display:none; color:#fde68a;">LOG / LEDGER</span>
+          <span class="pn-log-link" id="tabChatBtn" onclick="switchChatTab('CHAT')">CHAT</span>
+          <span class="pn-log-link" id="stripDownloadLogBtn" onclick="downloadLogs()" style="display:none; color:#86efac;">⬇ 로그 다운로드</span>
+        </div>
+        <div class="chat-messages" id="chatBox"></div>
+        <div class="chat-row" id="chatInputRow" style="display:flex;">
+          <input id="chatInput" type="text" placeholder="메시지를 입력하세요..." maxlength="160" onkeydown="if(event.key==='Enter') sendChat()" />
+          <button onclick="sendChat()">전송</button>
+        </div>
       </div>
-      <div class="chat-messages" id="chatBox"></div>
-      <div class="chat-row" id="chatInputRow" style="display:flex;">
-        <input id="chatInput" type="text" placeholder="메시지를 입력하세요..." maxlength="160" onkeydown="if(event.key==='Enter') sendChat()" />
-        <button onclick="sendChat()">전송</button>
+      <div class="pn-media-rail" title="Poker Now Voice/Video Dock">
+        <span>JOIN</span>
+        <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
       </div>
     </div>
 
@@ -1316,24 +1336,23 @@
     const socket = io();
     let selectedMode = 'HANDY';
     let latestState = null;
-    let timerInterval = null;
     const STEP_UNIT = 5000;
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('room')) document.getElementById('roomInput').value = urlParams.get('room');
 
-    /* 10인 오벌 테이블 좌석 좌표 + 테이블 안쪽 베팅 칩/딜러 버튼 좌표 */
+    /* 10인 오벌 테이블 좌석 좌표 + 테이블 안쪽 노란 베팅 칩 & 딜러 버튼 좌표 */
     const SEAT_POS = [
-      { top: '95%', left: '50%', betTop: '77%', betLeft: '50%' }, // 0: 하단 중앙 (나)
-      { top: '87%', left: '21%', betTop: '72%', betLeft: '29%' }, // 1: 좌하단
-      { top: '63%', left: '4%',  betTop: '58%', betLeft: '19%' }, // 2: 좌중하
-      { top: '28%', left: '6%',  betTop: '34%', betLeft: '20%' }, // 3: 좌중상
-      { top: '7%',  left: '26%', betTop: '24%', betLeft: '31%' }, // 4: 좌상단
-      { top: '3%',  left: '50%', betTop: '22%', betLeft: '50%' }, // 5: 상단 중앙
-      { top: '7%',  left: '74%', betTop: '24%', betLeft: '69%' }, // 6: 우상단
-      { top: '28%', left: '94%', betTop: '34%', betLeft: '80%' }, // 7: 우중상
-      { top: '63%', left: '96%', betTop: '58%', betLeft: '81%' }, // 8: 우중하
-      { top: '87%', left: '79%', betTop: '72%', betLeft: '71%' }  // 9: 우하단
+      { top: '95%', left: '50%', betTop: '77%', betLeft: '50%' },
+      { top: '87%', left: '21%', betTop: '72%', betLeft: '29%' },
+      { top: '63%', left: '4%',  betTop: '58%', betLeft: '19%' },
+      { top: '28%', left: '6%',  betTop: '34%', betLeft: '20%' },
+      { top: '7%',  left: '26%', betTop: '24%', betLeft: '31%' },
+      { top: '3%',  left: '50%', betTop: '22%', betLeft: '50%' },
+      { top: '7%',  left: '74%', betTop: '24%', betLeft: '69%' },
+      { top: '28%', left: '94%', betTop: '34%', betLeft: '80%' },
+      { top: '63%', left: '96%', betTop: '58%', betLeft: '81%' },
+      { top: '87%', left: '79%', betTop: '72%', betLeft: '71%' }
     ];
 
     const SUIT_ICON = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -1624,10 +1643,10 @@
     function copyInviteLink() {
       if (!latestState) return;
       const url = `${window.location.origin}/?room=${encodeURIComponent(latestState.id)}`;
-      navigator.clipboard.writeText(url).then(() => alert('초대 링크가 복사되었습니다:\n' + url));
+      navigator.clipboard.writeText(url).then(() => alert('초대 링크가 복사되었습니다:
+' + url));
     }
 
-    /* Poker Now 스타일 카드 렌더링 (좌상단 숫자+문양 + 우하단 큰 문양) */
     function renderCard(c, hole = false, opts = {}) {
       if (!c) return '';
       const clsType = opts.preview ? 'preview-card' : (hole ? 'hole-card' : '');
@@ -1670,23 +1689,6 @@
       return activeCount === 1;
     }
 
-    function startCountdownLoop(nextHandAt, stage) {
-      if (timerInterval) clearInterval(timerInterval);
-      const badge = document.getElementById('showdownTimer');
-      if (stage !== 'SHOWDOWN' || !nextHandAt || nextHandAt <= Date.now()) {
-        badge.style.display = 'none';
-        return;
-      }
-      badge.style.display = 'inline-block';
-      const update = () => {
-        const rem = Math.max(0, (nextHandAt - Date.now()) / 1000);
-        badge.textContent = `쇼다운 ${rem.toFixed(1)}초 후 다음 핸드`;
-        if (rem <= 0) clearInterval(timerInterval);
-      };
-      update();
-      timerInterval = setInterval(update, 100);
-    }
-
     socket.on('roomState', (state) => {
       latestState = state;
       document.getElementById('roomTitle').textContent = `방: ${state.id}`;
@@ -1727,8 +1729,6 @@
       if (waitingBanner) waitingBanner.style.display = isWaiting ? 'flex' : 'none';
       if (commCardsEl) commCardsEl.style.display = isWaiting ? 'none' : 'flex';
 
-      startCountdownLoop(state.nextHandAt, state.stage);
-
       const rakeBadge = document.getElementById('totalRakeBadge');
       rakeBadge.style.display = state.isHost ? 'inline-block' : 'none';
       if (state.isHost) {
@@ -1748,8 +1748,10 @@
 
       const standBtn = document.getElementById('standBtn');
       const railLeaveBtn = document.getElementById('railLeaveBtn');
+      const railAwayBtn = document.getElementById('railAwayBtn');
       standBtn.style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
       if (railLeaveBtn) railLeaveBtn.style.display = mySeatIdx !== -1 ? 'flex' : 'none';
+      if (railAwayBtn) railAwayBtn.style.display = mySeatIdx !== -1 ? 'flex' : 'none';
       if (mySeatIdx !== -1) {
         standBtn.textContent = state.seats[mySeatIdx].away ? '✅ 자리 복귀' : '💤 자리 비우기';
       }
@@ -1870,7 +1872,6 @@
                 <div class="p-stack">${p.chips.toLocaleString()}</div>
                 ${p.away ? '<div class="away-tag">💤 부재중</div>' : ''}
                 ${projectedWinner ? `<div class="host-win-badge">👑 ${projectedWinner.handName}</div>` : ''}
-                ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
                 ${(() => {
                   if (!isMyAllFoldWinner) return '';
                   const show0 = revList.includes(0);
@@ -1882,12 +1883,12 @@
                     <button type="button" class="reveal-mini-btn ${showAll ? 'active' : ''}" onclick="toggleMyCard('ALL')">전부</button>
                   </div>`;
                 })()}
+                ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
               </div>
             </div>
             ${p.handRank ? `<div class="rank-tag">${p.handRank}</div>` : ''}
           `;
 
-          /* 테이블 안쪽 베팅 칩 + 딜러 버튼 배치 (사진처럼 플레이어 앞쪽 펠트 위) */
           const isDealer = state.dealerSeat === realSeatIdx;
           if (p.bet > 0 || isDealer) {
             const orbit = document.createElement('div');
@@ -1965,11 +1966,11 @@
     function renderActionPanel(state, mySeatIdx) {
       const panel = document.getElementById('actionPanel');
       if (state.isHost) {
-        panel.innerHTML = `<div style="font-size:13px; color:#f5b942; font-weight:800; background:rgba(24,25,28,0.88); padding:8px 14px; border-radius:7px; border:1px solid rgba(255,255,255,0.12);">👑 방장 관리자 모드</div>`;
+        panel.innerHTML = `<div style="font-size:13px; color:#f5b942; font-weight:800; background:rgba(23,24,27,0.88); padding:8px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">👑 방장 관리자 모드</div>`;
         return;
       }
       if (mySeatIdx === -1) {
-        panel.innerHTML = `<div style="font-size:13px; color:#d1d5db; font-weight:700; background:rgba(24,25,28,0.88); padding:8px 14px; border-radius:7px;">빈 좌석을 눌러 착석 요청을 보내세요.</div>`;
+        panel.innerHTML = `<div style="font-size:13px; color:#d1d5db; font-weight:700; background:rgba(23,24,27,0.88); padding:8px 14px; border-radius:6px;">빈 좌석을 눌러 착석 요청을 보내세요.</div>`;
         return;
       }
 
@@ -2056,9 +2057,9 @@
           <button class="preset-btn allin-btn" ${disabledAttr} onclick="setRaiseAmount(${maxTotal}); playChipSound();">올인</button>
         </div>
         <div class="action-btns">
-          <button class="act-btn act-call" ${disabledAttr} onclick="sendAction('CALL')">${toCall === 0 ? '체크' : '콜 ' + callAmt.toLocaleString()}</button>
-          <button class="act-btn act-raise" ${disabledAttr} onclick="sendRaise()">${state.currentBet === 0 ? '베팅' : '레이즈'}</button>
-          <button class="act-btn act-fold" ${disabledAttr} onclick="sendAction('FOLD')">폴드</button>
+          <button class="act-btn act-call" ${disabledAttr} onclick="sendAction('CALL')"><span class="key-hint">C</span>${toCall === 0 ? '체크' : '콜 ' + callAmt.toLocaleString()}</button>
+          <button class="act-btn act-raise" ${disabledAttr} onclick="sendRaise()"><span class="key-hint">R</span>${state.currentBet === 0 ? '베팅' : '레이즈'}</button>
+          <button class="act-btn act-fold" ${disabledAttr} onclick="sendAction('FOLD')"><span class="key-hint">F</span>폴드</button>
         </div>
       `;
     }
