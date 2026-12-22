@@ -410,23 +410,49 @@
       if (soundEnabled) playTone(660, 0.08, 'sine');
     }
 
+    let reverbNode = null;
+
     function ensureAudioCtx() {
       if (!soundEnabled) return null;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!reverbNode) {
+          const len = Math.floor(audioCtx.sampleRate * 0.42);
+          const impulse = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = impulse.getChannelData(ch);
+            for (let i = 0; i < len; i++) {
+              d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+            }
+          }
+          const convolver = audioCtx.createConvolver();
+          convolver.buffer = impulse;
+          const wetGain = audioCtx.createGain();
+          wetGain.gain.value = 0.16;
+          convolver.connect(wetGain);
+          wetGain.connect(audioCtx.destination);
+          reverbNode = convolver;
+        }
         return audioCtx;
       } catch (e) { return null; }
     }
 
-    function playNoiseBurst(duration = 0.06, filterFreq = 1800, gainVal = 0.12, q = 1.2) {
+    function connectOut(node, wet = false) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      node.connect(ctx.destination);
+      if (wet && reverbNode) node.connect(reverbNode);
+    }
+
+    function playNoiseBurst(duration = 0.06, filterFreq = 1800, gainVal = 0.12, q = 1.2, wet = false) {
       const ctx = ensureAudioCtx();
       if (!ctx) return;
       const sampleCount = Math.floor(ctx.sampleRate * duration);
       const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < sampleCount; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.35));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.38));
       }
       const src = ctx.createBufferSource();
       src.buffer = buffer;
@@ -438,55 +464,80 @@
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(gainVal, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
 
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      connectOut(gain, wet);
       src.start();
     }
 
-    function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.05) {
+    function playTone(freq, duration = 0.18, type = 'sine', gainVal = 0.04, wet = true) {
       const ctx = ensureAudioCtx();
       if (!ctx) return;
+      const now = ctx.currentTime;
       const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
       const gain = ctx.createGain();
+      const harmGain = ctx.createGain();
+
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(gainVal, ctx.currentTime + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, now);
+      harm.type = 'sine';
+      harm.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+
+      harmGain.gain.setValueAtTime(gainVal * 0.18, now);
+      harmGain.gain.exponentialRampToValueAtTime(0.0002, now + duration * 0.65);
+
       osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration + 0.01);
+      harm.connect(harmGain);
+      harmGain.connect(gain);
+      connectOut(gain, wet);
+
+      osc.start(now);
+      harm.start(now);
+      osc.stop(now + duration + 0.02);
+      harm.stop(now + duration + 0.02);
     }
 
     function playCardDealSound() {
-      // 카드가 펠트 위를 스치며 착 내려앉는 소리
-      playNoiseBurst(0.075, 2400, 0.18, 0.9);
-      playTone(210, 0.045, 'sine', 0.03);
+      // 프리미엄 펠트 위 카드 스냅 + 부드러운 착지
+      playNoiseBurst(0.085, 2900, 0.14, 1.1, false);
+      setTimeout(() => playNoiseBurst(0.045, 950, 0.08, 1.8, true), 28);
+      playTone(260, 0.06, 'triangle', 0.018, false);
     }
 
     function playChipSound() {
-      // 클레이 칩이 부딪히는 카지노 클랙 소리
-      const offsets = [0, 32, 68];
-      const freqs = [2950, 3420, 3890];
-      offsets.forEach((ms, i) => {
+      // 묵직한 클레이 칩 스택이 맞물리는 로우-미드 카지노 사운드
+      const taps = [
+        { ms: 0,  f: 2150, q: 7.5, g: 0.12 },
+        { ms: 38, f: 2480, q: 8.2, g: 0.11 },
+        { ms: 76, f: 2790, q: 7.0, g: 0.09 }
+      ];
+      taps.forEach(t => {
         setTimeout(() => {
-          playNoiseBurst(0.026, freqs[i], 0.16, 6.5);
-          playTone(freqs[i], 0.032, 'triangle', 0.025);
-        }, ms);
+          playNoiseBurst(0.022, t.f, t.g, t.q, true);
+          playTone(t.f * 0.45, 0.045, 'triangle', 0.022, true);
+        }, t.ms);
       });
     }
 
     function playTurnAlertSound() {
-      // 카지노 딜러/룸 차임벨 느낌의 부드러운 더블 딩
-      playTone(1318.5, 0.24, 'sine', 0.045);
-      playTone(2637, 0.12, 'sine', 0.015);
-      setTimeout(() => {
-        playTone(1760, 0.3, 'sine', 0.04);
-      }, 145);
+      // 하이엔드 라운지 차임 (따뜻한 5도 화음)
+      playTone(880, 0.38, 'sine', 0.032, true);
+      setTimeout(() => playTone(1318.5, 0.46, 'sine', 0.028, true), 120);
+    }
+
+    function playWinChimeSound() {
+      // 팟 획득 시 부드러운 메이저 아르페지오
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        setTimeout(() => playTone(n, 0.42, 'sine', 0.026, true), i * 75);
+      });
     }
 
     function setMode(mode) {
@@ -651,7 +702,7 @@
       }
       if (state.stage === 'SHOWDOWN' && lastStage !== 'SHOWDOWN') {
         playChipSound();
-        setTimeout(() => playTone(1046.5, 0.28, 'sine', 0.04), 110);
+        setTimeout(() => playWinChimeSound(), 130);
       }
       if (mySeatIdx !== -1 && state.turnSeat === mySeatIdx && (lastTurnSeat !== mySeatIdx || state.handCount !== lastHandCount)) {
         playTurnAlertSound();
@@ -703,10 +754,11 @@
   const cardsToRender = (p.hand && p.hand.length > 0)
     ? p.hand
     : (p.inHand && p.folded ? [{ hidden: true }, { hidden: true }] : []);
+  const canRevealAllFold = isMe && state.stage === 'SHOWDOWN' && state.allFoldWin && p.inHand && !p.folded && !c.hidden;
   return cardsToRender.map((c, cIdx) => renderCard(c, true, {
-    clickable: isMe && !c.hidden,
+    clickable: canRevealAllFold,
     cardIdx: cIdx,
-    isShown: revList.includes(cIdx)
+    isShown: canRevealAllFold && revList.includes(cIdx)
   })).join('');
 })()}</div>
               </div>
@@ -718,7 +770,8 @@
               ${p.away ? '<div class="away-tag">💤 부재중 (다음 핸드 스킵)</div>' : ''}
               ${(() => {
                 const isMe = (realSeatIdx === mySeatIdx);
-                if (!isMe || !p.hand || p.hand.length === 0 || p.hand[0].hidden) return '';
+                const isAllFoldWinner = isMe && state.stage === 'SHOWDOWN' && state.allFoldWin && p.inHand && !p.folded;
+                if (!isAllFoldWinner || !p.hand || p.hand.length === 0 || p.hand[0].hidden) return '';
                 const rev = p.revealedIndices || [];
                 const show0 = rev.includes(0);
                 const show1 = rev.includes(1);
