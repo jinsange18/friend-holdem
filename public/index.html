@@ -231,6 +231,34 @@
       white-space: nowrap;
     }
 
+    .host-winner-tag {
+      width: 100%;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #86efac;
+      background: rgba(21, 128, 61, 0.25);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 6px;
+      padding: 2px 8px;
+      margin-bottom: 2px;
+    }
+    .seat.host-projected-winner .seat-header {
+      border-color: var(--pn-gold);
+      box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.35), 0 8px 20px rgba(0, 0, 0, 0.7);
+    }
+    .host-win-badge {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: rgba(245, 185, 66, 0.2);
+      border: 1px solid rgba(245, 185, 66, 0.65);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
     .host-preview-board {
       display: none;
       margin-top: 4px;
@@ -409,7 +437,7 @@
     .showdown-reveal-panel {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
       gap: 8px;
       background: var(--pn-bg);
       border: 1px solid rgba(245, 185, 66, 0.45);
@@ -425,7 +453,7 @@
       display: flex;
       gap: 7px;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: center;
     }
     .show-card-opt-btn {
       padding: 8px 13px;
@@ -580,94 +608,101 @@
       margin-top: 4px;
     }
 
-    /* 하단 영역: 포커나우 로그/채팅 + 우측 베팅 패널 */
+    /* 하단 영역: 좌측 확장 채팅 + 중앙 베팅 패널 */
     footer {
-      min-height: 152px;
+      position: relative;
+      min-height: 184px;
       background: var(--pn-surface);
       border-top: 1px solid var(--pn-border);
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: stretch;
-      padding: 10px 16px;
-      gap: 14px;
+      padding: 12px 18px;
+      gap: 16px;
     }
     .chat-wrap {
-      flex: 1;
-      max-width: 440px;
+      position: absolute;
+      left: 18px;
+      top: 12px;
+      bottom: 12px;
+      width: clamp(270px, 28vw, 440px);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       background: var(--pn-bg);
       border: 1px solid var(--pn-border);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 9px 11px;
+      z-index: 2;
     }
     .chat-messages {
       flex: 1;
-      max-height: 92px;
+      min-height: 108px;
+      max-height: none;
       overflow-y: auto;
-      font-size: 12px;
-      line-height: 1.5;
+      font-size: 12.5px;
+      line-height: 1.55;
       color: #d1d5db;
     }
     .chat-row { display: flex; gap: 6px; }
     .chat-row input {
       flex: 1;
-      padding: 7px 10px;
+      padding: 8px 10px;
       border-radius: 7px;
       border: 1px solid var(--pn-border);
       background: var(--pn-surface);
       color: #fff;
-      font-size: 12px;
+      font-size: 12.5px;
     }
     .chat-row input:focus { outline: none; border-color: var(--pn-green); }
     .chat-row button {
-      padding: 7px 12px;
+      padding: 8px 13px;
       border-radius: 7px;
       border: 1px solid var(--pn-border);
       background: var(--pn-surface-2);
       color: #fff;
       font-weight: 800;
-      font-size: 12px;
+      font-size: 12.5px;
       cursor: pointer;
     }
     .chat-row button:hover { background: #2c333f; }
 
-    /* 포커나우 스타일 베팅 & 프리액션 패널 */
+    /* 포커나우 스타일 베팅 & 프리액션 패널 (중앙 정렬) */
     .action-panel {
       display: flex;
       flex-direction: column;
       justify-content: center;
-      align-items: flex-end;
+      align-items: center;
       gap: 8px;
-      flex: 1.4;
+      margin: 0 auto;
+      z-index: 3;
     }
     .raise-controls {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: center;
       background: var(--pn-bg);
       border: 1px solid var(--pn-border);
-      padding: 6px 10px;
+      padding: 6px 12px;
       border-radius: 10px;
       font-size: 13px;
     }
     .raise-controls input[type="range"] {
-      width: 175px;
+      width: 185px;
       height: 6px;
       accent-color: var(--pn-green);
       cursor: pointer;
     }
     .preset-btns {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: center;
     }
     .preset-btn {
-      padding: 6px 11px;
+      padding: 6px 12px;
       border-radius: 7px;
       border: 1px solid var(--pn-border);
       background: var(--pn-surface-2);
@@ -693,9 +728,22 @@
     }
     .action-btns {
       display: flex;
-      gap: 8px;
+      gap: 9px;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: center;
+    }
+    @media (max-width: 1120px) {
+      footer {
+        flex-direction: column-reverse;
+        min-height: auto;
+        padding: 10px 12px;
+      }
+      .chat-wrap {
+        position: static;
+        width: 100%;
+        max-width: none;
+        height: 150px;
+      }
     }
     .act-btn {
       min-width: 118px;
@@ -725,7 +773,7 @@
       display: flex;
       gap: 7px;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: center;
       align-items: center;
     }
     .pre-act-btn {
@@ -1185,17 +1233,24 @@
       document.getElementById('stageText').textContent = state.stage;
       const previewEl = document.getElementById('hostPreviewBoard');
       if (previewEl) {
-        if (state.isHost && Array.isArray(state.upcomingBoard) && state.upcomingBoard.length > 0) {
+        const hasBoard = state.isHost && Array.isArray(state.upcomingBoard) && state.upcomingBoard.length > 0;
+        const hasWinners = state.isHost && Array.isArray(state.projectedWinners) && state.projectedWinners.length > 0;
+        if (hasBoard || hasWinners) {
           previewEl.style.display = 'flex';
-          previewEl.innerHTML =
-            `<div class="host-preview-label">👑 관리자 미리보기 (예정 보드)</div>` +
-            state.upcomingBoard.map(c => `
-              <div class="card preview-card suit-${c.suit}">
-                <span class="preview-slot-tag">${c.slot || ''}</span>
-                <div>${formatRank(c.rank)}</div>
-                <div style="font-size:19px; line-height:1;">${SUIT_ICON[c.suit]}</div>
-              </div>
-            `).join('');
+          const winnerHtml = hasWinners
+            ? `<div class="host-winner-tag">🏆 예상 승리: ${state.projectedWinners.map(w => `${w.seatNumber}번 ${w.name} (${w.handName})`).join(', ')}</div>`
+            : '';
+          const boardHtml = hasBoard
+            ? `<div class="host-preview-label">👑 관리자 미리보기 (예정 보드)</div>` +
+              state.upcomingBoard.map(c => `
+                <div class="card preview-card suit-${c.suit}">
+                  <span class="preview-slot-tag">${c.slot || ''}</span>
+                  <div>${formatRank(c.rank)}</div>
+                  <div style="font-size:19px; line-height:1;">${SUIT_ICON[c.suit]}</div>
+                </div>
+              `).join('')
+            : '';
+          previewEl.innerHTML = winnerHtml + boardHtml;
         } else {
           previewEl.style.display = 'none';
           previewEl.innerHTML = '';
@@ -1321,7 +1376,8 @@
           const isMyAllFoldWinner = isMe && canShowAllFold;
           const revList = p.revealedIndices || [];
 
-          seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''}`;
+          const projectedWinner = state.isHost && Array.isArray(state.projectedWinners) ? state.projectedWinners.find(w => w.seatIdx === realSeatIdx) : null;
+          seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''} ${projectedWinner ? 'host-projected-winner' : ''}`;
           seatDiv.innerHTML = `
             ${p.bet > 0 ? `<div class="seat-bet-chip" style="margin-top:0; margin-bottom:4px;">${p.bet.toLocaleString()}</div>` : ''}
             <div class="seat-cards-wrap" style="margin-top:0;">
@@ -1347,6 +1403,7 @@
               <div class="seat-name">${p.name}</div>
               <div class="seat-chips">${p.chips.toLocaleString()}</div>
               ${p.away ? '<div class="away-tag">💤 부재중</div>' : ''}
+              ${projectedWinner ? `<div class="host-win-badge">👑 승리예상 (${projectedWinner.handName})</div>` : ''}
               ${(() => {
                 if (!isMyAllFoldWinner) return '';
                 const show0 = revList.includes(0);
