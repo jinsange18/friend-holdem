@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>프렌즈 홀덤 (10인 풀링)</title>
+  <title>프렌즈 홀덤 (2/5 Ante 1,000)</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0b131e; color: #f1f5f9; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
 
-    /* 입장 모달 */
     #joinScreen {
       position: fixed; inset: 0; background: rgba(11, 19, 30, 0.96); z-index: 100;
       display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -29,13 +28,14 @@
       background: #0284c7; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer;
     }
 
-    /* 상단 바 */
     header {
       height: 50px; background: #111b29; border-bottom: 1px solid #1e293b;
-      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px; gap: 8px;
     }
+    .header-meta { display: flex; align-items: center; gap: 8px; overflow-x: auto; white-space: nowrap; }
     .badge { background: #1e293b; padding: 4px 10px; border-radius: 999px; color: #38bdf8; font-weight: 600; }
-    .top-btns { display: flex; gap: 6px; }
+    .rake-badge { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); padding: 4px 10px; border-radius: 999px; color: #fde68a; font-weight: 700; }
+    .top-btns { display: flex; gap: 6px; flex-shrink: 0; }
     .btn-sm {
       padding: 6px 10px; border-radius: 8px; border: 1px solid #334155;
       background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -43,7 +43,6 @@
     .btn-sm.primary { background: #059669; border-color: #10b981; color: #fff; }
     .btn-sm.warn { background: #b45309; border-color: #f59e0b; color: #fff; }
 
-    /* 메인 테이블 영역 */
     main { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 10px; }
     .table-felt {
       position: relative; width: 100%; max-width: 920px; height: 74%; max-height: 480px;
@@ -52,18 +51,17 @@
       box-shadow: inset 0 0 40px rgba(0,0,0,0.6), 0 15px 35px rgba(0,0,0,0.7);
     }
 
-    /* 중앙 팟 & 커뮤니티 카드 */
     .center-board {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 5;
     }
     .pot-display {
       background: rgba(0,0,0,0.55); padding: 5px 14px; border-radius: 999px;
       font-weight: 700; font-size: 14px; color: #fde047; border: 1px solid rgba(253,224,71,0.3);
     }
+    .rake-hint { font-size: 10px; color: #cbd5e1; background: rgba(15,23,42,0.65); padding: 2px 8px; border-radius: 999px; }
     .community-cards { display: flex; gap: 6px; min-height: 62px; }
 
-    /* 카드 디자인 */
     .card {
       width: 44px; height: 62px; background: #fff; border-radius: 6px; color: #0f172a;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -76,9 +74,8 @@
     }
     .card.mini { width: 32px; height: 44px; font-size: 12px; }
 
-    /* 10인 좌석 배치 */
     .seat {
-      position: absolute; width: 106px; transform: translate(-50%, -50%);
+      position: absolute; width: 108px; transform: translate(-50%, -50%);
       background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; border-radius: 12px;
       padding: 6px; text-align: center; transition: 0.2s; z-index: 10;
     }
@@ -90,6 +87,7 @@
     .seat.empty:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.15); }
     .seat-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .seat-chips { font-size: 11px; color: #38bdf8; font-weight: 600; margin-top: 2px; }
+    .seat-bb { font-size: 9px; color: #94a3b8; }
     .seat-cards { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
     .seat-bet {
       position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
@@ -103,13 +101,12 @@
     }
     .rank-tag { font-size: 10px; color: #4ade80; font-weight: 700; margin-top: 2px; }
 
-    /* 하단 액션 & 로그 */
     footer {
       height: 115px; background: #111b29; border-top: 1px solid #1e293b;
       display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; gap: 12px;
     }
     .log-box {
-      flex: 1; max-width: 360px; height: 100%; background: #0b131e; border: 1px solid #1e293b;
+      flex: 1; max-width: 440px; height: 100%; background: #0b131e; border: 1px solid #1e293b;
       border-radius: 8px; padding: 6px 10px; overflow-y: auto; font-size: 11px; color: #94a3b8; line-height: 1.45;
     }
     .action-panel { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 1; }
@@ -123,38 +120,41 @@
     .raise-controls { display: flex; align-items: center; gap: 6px; font-size: 12px; }
     .raise-controls input[type="range"] { width: 120px; }
 
-    /* 방장 관리 모달 */
     #hostModal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 90;
       align-items: center; justify-content: center; padding: 16px;
     }
     .modal-card {
       background: #162232; border: 1px solid #334155; border-radius: 14px;
-      padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto;
+      padding: 20px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto;
     }
     .modal-card h3 { margin-bottom: 12px; color: #facc15; }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; }
-    .row input { width: 90px; padding: 5px 8px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; }
+    .pool-summary {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 12px; line-height: 1.6;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; gap: 8px; }
+    .row input[type="number"] { width: 110px; padding: 5px 8px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; }
   </style>
 </head>
 <body>
 
-  <!-- 입장 화면 -->
   <div id="joinScreen">
     <div class="join-box">
       <h1>♠️ 프렌즈 홀덤</h1>
-      <p>닉네임을 입력하면 바로 테이블로 입장합니다.<br>(첫 입장자가 방장 권한을 가집니다)</p>
+      <p>2,000 / 5,000 (Ante 1,000) · Rake 5% (Cap 35,000)<br>(첫 입장자가 방장 권한을 가집니다)</p>
       <input id="roomInput" type="text" placeholder="방 코드 (예: friends)" value="friends" />
       <input id="nameInput" type="text" placeholder="내 닉네임 입력" maxlength="10" />
       <button onclick="joinGame()">입장하기</button>
     </div>
   </div>
 
-  <!-- 상단 정보 바 -->
   <header>
-    <div style="display:flex; align-items:center; gap:8px;">
+    <div class="header-meta">
       <span class="badge" id="roomTitle">방: -</span>
-      <span id="blindInfo" style="color:#94a3b8;">SB/BB: -</span>
+      <span id="blindInfo" style="color:#94a3b8;">2,000/5,000 (Ante 1,000)</span>
+      <span class="rake-badge" id="totalRakeBadge">🏦 누적 레이크: 0 (0핸드)</span>
       <span id="specInfo" style="color:#64748b;">관전: 0명</span>
     </div>
     <div class="top-btns">
@@ -165,19 +165,17 @@
     </div>
   </header>
 
-  <!-- 10인 홀덤 테이블 -->
   <main>
     <div class="table-felt" id="tableFelt">
       <div class="center-board">
         <div class="pot-display" id="potDisplay">POT: 0</div>
+        <div class="rake-hint" id="rakeHint">Rake 5% · Max Cap 35,000</div>
         <div class="community-cards" id="communityCards"></div>
         <div id="stageText" style="font-size:11px; color:#a7f3d0; font-weight:700;">WAITING</div>
       </div>
-      <!-- 10개 좌석이 JS로 렌더링됨 -->
     </div>
   </main>
 
-  <!-- 하단 로그 및 베팅 조작 -->
   <footer>
     <div class="log-box" id="logBox"></div>
     <div class="action-panel" id="actionPanel">
@@ -185,23 +183,25 @@
     </div>
   </footer>
 
-  <!-- 방장 관리 팝업 -->
   <div id="hostModal">
     <div class="modal-card">
       <h3>👑 방장 컨트롤 패널</h3>
-      <div class="row">
-        <span>스몰 블라인드 (SB)</span>
-        <input type="number" id="setSb" value="50" />
+      <div class="pool-summary">
+        <div id="poolSummaryText">🏦 누적 레이크: 0 (0핸드)</div>
+        <button class="btn-sm" onclick="socket.emit('hostResetRakeStats')">기록 초기화</button>
       </div>
+      <div class="row"><span>스몰 블라인드 (SB)</span><input type="number" id="setSb" value="2000" /></div>
+      <div class="row"><span>빅 블라인드 (BB)</span><input type="number" id="setBb" value="5000" /></div>
+      <div class="row"><span>BB 앤티 (Ante)</span><input type="number" id="setAnte" value="1000" /></div>
+      <div class="row"><span>기본 시작 칩 (100BB)</span><input type="number" id="setChips" value="500000" /></div>
+      <div class="row"><span>레이크 비율 (%)</span><input type="number" id="setRakePercent" step="0.5" value="5" /></div>
+      <div class="row"><span>레이크 상한 (Max Cap)</span><input type="number" id="setRakeCap" value="35000" /></div>
       <div class="row">
-        <span>빅 블라인드 (BB)</span>
-        <input type="number" id="setBb" value="100" />
-      </div>
-      <div class="row">
-        <span>기본 시작 칩</span>
-        <input type="number" id="setChips" value="10000" />
+        <span>No Flop No Drop (프리플랍 면제)</span>
+        <input type="checkbox" id="setNoFlopNoDrop" checked style="width:18px; height:18px;" />
       </div>
       <button class="btn-sm primary" style="width:100%; margin-bottom:14px;" onclick="saveHostSettings()">설정 저장</button>
+
       <hr style="border-color:#334155; margin-bottom:12px;" />
       <div style="font-size:13px; font-weight:700; margin-bottom:8px;">착석 플레이어 리바이 / 자리 비우기</div>
       <div id="hostPlayerList"></div>
@@ -213,24 +213,22 @@
     const socket = io();
     let latestState = null;
 
-    // URL 파라미터에 ?room=xxx 가 있으면 자동 입력
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('room')) {
       document.getElementById('roomInput').value = urlParams.get('room');
     }
 
-    // 10인 타원형 좌표 (%)
     const SEAT_POS = [
-      { top: '94%', left: '50%' }, // 1번 (하단 중앙)
-      { top: '86%', left: '20%' }, // 2번
-      { top: '62%', left: '5%'  }, // 3번
-      { top: '28%', left: '7%'  }, // 4번
-      { top: '7%',  left: '26%' }, // 5번
-      { top: '4%',  left: '50%' }, // 6번 (상단 중앙)
-      { top: '7%',  left: '74%' }, // 7번
-      { top: '28%', left: '93%' }, // 8번
-      { top: '62%', left: '95%' }, // 9번
-      { top: '86%', left: '80%' }  // 10번
+      { top: '94%', left: '50%' },
+      { top: '86%', left: '20%' },
+      { top: '62%', left: '5%'  },
+      { top: '28%', left: '7%'  },
+      { top: '7%',  left: '26%' },
+      { top: '4%',  left: '50%' },
+      { top: '7%',  left: '74%' },
+      { top: '28%', left: '93%' },
+      { top: '62%', left: '95%' },
+      { top: '86%', left: '80%' }
     ];
 
     const SUIT_ICON = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -264,24 +262,21 @@
     socket.on('roomState', (state) => {
       latestState = state;
       document.getElementById('roomTitle').textContent = `방: ${state.id}`;
-      document.getElementById('blindInfo').textContent = `SB/BB: ${state.sb}/${state.bb}`;
+      document.getElementById('blindInfo').textContent = `${state.sb.toLocaleString()}/${state.bb.toLocaleString()} (Ante ${state.ante.toLocaleString()})`;
+      document.getElementById('totalRakeBadge').textContent = `🏦 누적 레이크: ${state.totalRakeCollected.toLocaleString()} (${state.handCount}핸드)`;
       document.getElementById('specInfo').textContent = `관전: ${state.spectatorCount}명`;
       document.getElementById('potDisplay').textContent = `POT: ${state.pot.toLocaleString()}`;
+      document.getElementById('rakeHint').textContent = `Rake ${state.rakePercent}% · Max Cap ${state.rakeCap.toLocaleString()}`;
       document.getElementById('stageText').textContent = state.stage;
 
-      // 내가 앉아있는지 확인
       const mySeatIdx = state.seats.findIndex(p => p && p.id === state.myId);
       document.getElementById('standBtn').style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
-
-      // 방장 전용 버튼 표시 (방장이 관전 중이어도 항상 조작 가능)
       document.getElementById('startHandBtn').style.display = state.isHost ? 'inline-block' : 'none';
       document.getElementById('hostModalBtn').style.display = state.isHost ? 'inline-block' : 'none';
 
-      // 커뮤니티 카드
       const commEl = document.getElementById('communityCards');
       commEl.innerHTML = state.communityCards.map(c => renderCard(c, false)).join('');
 
-      // 10개 좌석 렌더링 (내가 앉아있으면 내 자리가 항상 하단 중앙 0번 위치로 회전)
       const felt = document.getElementById('tableFelt');
       felt.querySelectorAll('.seat').forEach(el => el.remove());
       const offset = mySeatIdx !== -1 ? mySeatIdx : 0;
@@ -303,12 +298,13 @@
           }
         } else {
           const isTurn = state.turnSeat === realSeatIdx;
+          const bbCount = state.bb > 0 ? (p.chips / state.bb).toFixed(1) : '0';
           seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''}`;
           const hostCrown = p.id === state.hostId ? '👑' : '';
           seatDiv.innerHTML = `
             ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
             <div class="seat-name">${hostCrown}${p.name}</div>
-            <div class="seat-chips">${p.chips.toLocaleString()}</div>
+            <div class="seat-chips">${p.chips.toLocaleString()} <span class="seat-bb">(${bbCount}BB)</span></div>
             <div class="seat-cards">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
             ${p.handRank ? `<div class="rank-tag">${p.handRank}</div>` : ''}
             ${p.bet > 0 ? `<div class="seat-bet">${p.bet.toLocaleString()}</div>` : ''}
@@ -317,12 +313,13 @@
         felt.appendChild(seatDiv);
       }
 
-      // 로그 갱신
       const logBox = document.getElementById('logBox');
       logBox.innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
 
-      // 하단 베팅 액션 UI
       renderActionPanel(state, mySeatIdx);
+      if (document.getElementById('hostModal').style.display === 'flex') {
+        renderHostModalContent(state);
+      }
     });
 
     function renderActionPanel(state, mySeatIdx) {
@@ -345,7 +342,7 @@
       panel.innerHTML = `
         <div class="raise-controls">
           <span>레이즈 금액: <strong id="raiseValText" style="color:#4ade80;">${minTotal.toLocaleString()}</strong></span>
-          <input type="range" id="raiseSlider" min="${minTotal}" max="${maxTotal}" step="${state.sb}" value="${minTotal}"
+          <input type="range" id="raiseSlider" min="${minTotal}" max="${maxTotal}" step="${state.ante || state.sb}" value="${minTotal}"
             oninput="document.getElementById('raiseValText').textContent = Number(this.value).toLocaleString()" />
           <button class="btn-sm" onclick="setAllIn(${maxTotal})">올인</button>
         </div>
@@ -365,25 +362,32 @@
       }
     }
 
-    function sendAction(type) {
-      socket.emit('action', { type });
-    }
-
+    function sendAction(type) { socket.emit('action', { type }); }
     function sendRaise() {
       const val = Number(document.getElementById('raiseSlider').value);
       socket.emit('action', { type: 'RAISE', amount: val });
     }
 
-    // 방장 모달
     function openHostModal() {
       if (!latestState) return;
       document.getElementById('setSb').value = latestState.sb;
       document.getElementById('setBb').value = latestState.bb;
+      document.getElementById('setAnte').value = latestState.ante;
       document.getElementById('setChips').value = latestState.startingChips;
+      document.getElementById('setRakePercent').value = latestState.rakePercent;
+      document.getElementById('setRakeCap').value = latestState.rakeCap;
+      document.getElementById('setNoFlopNoDrop').checked = latestState.noFlopNoDrop;
+      renderHostModalContent(latestState);
+      document.getElementById('hostModal').style.display = 'flex';
+    }
+
+    function renderHostModalContent(state) {
+      document.getElementById('poolSummaryText').innerHTML =
+        `🏦 누적 레이크: <strong>${state.totalRakeCollected.toLocaleString()}</strong> (${state.handCount}핸드 진행)`;
 
       const listEl = document.getElementById('hostPlayerList');
       listEl.innerHTML = '';
-      latestState.seats.forEach((p, idx) => {
+      state.seats.forEach((p, idx) => {
         if (!p) return;
         const div = document.createElement('div');
         div.className = 'row';
@@ -396,18 +400,19 @@
         `;
         listEl.appendChild(div);
       });
-      document.getElementById('hostModal').style.display = 'flex';
     }
 
-    function closeHostModal() {
-      document.getElementById('hostModal').style.display = 'none';
-    }
+    function closeHostModal() { document.getElementById('hostModal').style.display = 'none'; }
 
     function saveHostSettings() {
       socket.emit('hostUpdateSettings', {
         sb: document.getElementById('setSb').value,
         bb: document.getElementById('setBb').value,
-        startingChips: document.getElementById('setChips').value
+        ante: document.getElementById('setAnte').value,
+        startingChips: document.getElementById('setChips').value,
+        rakePercent: document.getElementById('setRakePercent').value,
+        rakeCap: document.getElementById('setRakeCap').value,
+        noFlopNoDrop: document.getElementById('setNoFlopNoDrop').checked
       });
       closeHostModal();
     }
