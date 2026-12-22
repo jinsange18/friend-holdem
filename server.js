@@ -107,6 +107,8 @@ function getOrCreateRoom(roomId) {
       turnDeadline: 0,
       revealedCommunityCount: 0,
       allFoldWin: false,
+      rabbitCards: [],
+      rabbitHuntedCount: 0,
       totalRakeCollected: 0,
       handCount: 0,
       seats: Array(10).fill(null),
@@ -228,6 +230,8 @@ function startHand(room) {
   room.stage = 'PREFLOP';
   room.revealedCommunityCount = 0;
   room.allFoldWin = false;
+  room.rabbitCards = [];
+  room.rabbitHuntedCount = 0;
   room.currentBet = room.bb;
   room.minRaise = room.bb;
 
@@ -243,11 +247,13 @@ function startHand(room) {
       p.hand = [room.deck.pop(), room.deck.pop()];
       p.handRank = '';
       p.lastWin = 0;
+      p.revealedIndices = [];
     } else if (p) {
       p.inHand = false;
       p.hand = [];
       p.handRank = '';
       p.lastWin = 0;
+      p.revealedIndices = [];
     }
   }
 
@@ -309,6 +315,8 @@ function advanceStageOrTurn(room) {
     room.turnSeat = -1;
     clearTurnTimer(room);
     room.revealedCommunityCount = room.communityCards.length;
+    const needed = Math.max(0, 5 - room.communityCards.length);
+    room.rabbitCards = needed > 0 ? room.deck.slice(-needed).reverse() : [];
     scheduleShowdownNextHand(room);
     broadcastRoom(room);
     return;
@@ -434,7 +442,16 @@ function broadcastRoom(room) {
     const isHost = room.hostSocketId === sockId;
     const sanitizedSeats = room.seats.map(p => {
       if (!p) return null;
-      const showCards = (p.id === sockId) || isHost || (room.stage === 'SHOWDOWN' && !room.allFoldWin && p.inHand && !p.folded);
+      const revIdx = Array.isArray(p.revealedIndices) ? p.revealedIndices : [];
+      const showAllCards = (p.id === sockId) || isHost || (room.stage === 'SHOWDOWN' && !room.allFoldWin && p.inHand && !p.folded);
+      let handView = [];
+      if (showAllCards) {
+        handView = p.hand;
+      } else if (Array.isArray(p.hand) && p.hand.length > 0) {
+        handView = p.hand.map((c, idx) => (revIdx.includes(idx) ? { ...c, revealed: true } : { hidden: true }));
+      } else if (p.inHand && !p.folded) {
+        handView = [{ hidden: true }, { hidden: true }];
+      }
       return {
         id: p.id,
         name: p.name,
@@ -446,7 +463,8 @@ function broadcastRoom(room) {
         away: Boolean(p.away),
         handRank: p.handRank,
         lastWin: p.lastWin || 0,
-        hand: showCards ? p.hand : (p.inHand && !p.folded ? [{ hidden: true }, { hidden: true }] : [])
+        revealedIndices: revIdx,
+        hand: handView
       };
     });
 
@@ -485,6 +503,8 @@ function broadcastRoom(room) {
       turnDurationMs: room.turnDurationMs,
       revealedCommunityCount: room.revealedCommunityCount,
       allFoldWin: Boolean(room.allFoldWin),
+      canRabbitHunt: room.stage === 'SHOWDOWN' && Array.isArray(room.rabbitCards) && room.rabbitCards.length > 0 && room.communityCards.length < 5,
+      rabbitHuntedCount: room.rabbitHuntedCount || 0,
       currentBet: room.currentBet,
       minRaise: room.minRaise
     });
@@ -764,6 +784,46 @@ io.on('connection', (socket) => {
     if (!room || room.hostSocketId !== socket.id) return;
     room.totalRakeCollected = 0;
     room.handCount = 0;
+    broadcastRoom(room);
+  });
+
+  socket.on('toggleRevealCard', (cardIdx) => {
+    if (!currentRoomId) return;
+    const room = rooms[currentRoomId];
+    if (!room) return;
+    const seatIdx = room.seats.findIndex(p => p && p.id === socket.id);
+    if (seatIdx === -1) return;
+    const p = room.seats[seatIdx];
+    if (!Array.isArray(p.hand) || p.hand.length === 0) return;
+
+    if (!Array.isArray(p.revealedIndices)) p.revealedIndices = [];
+    if (cardIdx === 'ALL') {
+      const allOpen = p.hand.every((_, i) => p.revealedIndices.includes(i));
+      p.revealedIndices = allOpen ? [] : p.hand.map((_, i) => i);
+    } else {
+      const idx = Number(cardIdx);
+      if (idx < 0 || idx >= p.hand.length) return;
+      if (p.revealedIndices.includes(idx)) {
+        p.revealedIndices = p.revealedIndices.filter(i => i !== idx);
+      } else {
+        p.revealedIndices = [...p.revealedIndices, idx].sort();
+      }
+    }
+    broadcastRoom(room);
+  });
+
+  socket.on('rabbitHunt', () => {
+    if (!currentRoomId) return;
+    const room = rooms[currentRoomId];
+    if (!room) return;
+    if (room.stage !== 'SHOWDOWN') return;
+    if (!Array.isArray(room.rabbitCards) || room.rabbitCards.length === 0) return;
+    if (room.communityCards.length >= 5) return;
+
+    const added = room.rabbitCards.map(c => ({ ...c, isRabbit: true }));
+    room.communityCards = [...room.communityCards, ...added];
+    room.rabbitHuntedCount = added.length;
+    room.rabbitCards = [];
     broadcastRoom(room);
   });
 
