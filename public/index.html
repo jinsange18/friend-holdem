@@ -2,1099 +2,697 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>프렌즈 홀덤 (2/5 Ante 1,000)</title>
-  <script src="/socket.io/socket.io.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hold'em Table UI Prototype</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0b131e; color: #f1f5f9; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-
-    #joinScreen {
-      position: fixed; inset: 0; background: rgba(11, 19, 30, 0.97); z-index: 100;
-      display: flex; align-items: center; justify-content: center; padding: 24px;
-    }
-    .join-box {
-      background: #162232; border: 1px solid #2b3c54; border-radius: 22px;
-      padding: 34px; width: 100%; max-width: 450px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.6);
-    }
-    .join-box h1 { font-size: 30px; margin-bottom: 8px; color: #38bdf8; }
-    .join-box p { font-size: 15px; color: #94a3b8; margin-bottom: 20px; line-height: 1.5; }
-    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .mode-btn {
-      padding: 12px; border-radius: 12px; border: 1.5px solid #334155;
-      background: #0f172a; color: #94a3b8; font-weight: 800; font-size: 15px; cursor: pointer;
-    }
-    .mode-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.16); color: #fff; }
-    .join-box input {
-      width: 100%; padding: 14px 16px; margin-bottom: 12px; border-radius: 12px;
-      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 17px;
-    }
-    .join-box button.submit-btn {
-      width: 100%; padding: 16px; border: none; border-radius: 12px;
-      background: #0284c7; color: #fff; font-weight: 900; font-size: 18px; cursor: pointer;
+    :root {
+      --bg-0: #070b14;
+      --bg-1: #0e1626;
+      --panel: rgba(16, 25, 43, 0.92);
+      --line: rgba(148, 163, 184, 0.18);
+      --felt-1: #164237;
+      --felt-2: #0c2620;
+      --gold: #f5c451;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
     }
 
-    header {
-      height: 66px; background: #111b29; border-bottom: 1px solid #1e293b;
-      display: flex; align-items: center; justify-content: space-between; padding: 0 18px; gap: 10px;
-    }
-    .header-meta { display: flex; align-items: center; gap: 10px; overflow-x: auto; white-space: nowrap; }
-    .badge { background: #1e293b; padding: 6px 13px; border-radius: 999px; color: #38bdf8; font-weight: 800; font-size: 14px; }
-    .rake-badge { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.6); padding: 6px 13px; border-radius: 999px; color: #fde68a; font-weight: 900; font-size: 14px; }
-    .top-btns { display: flex; gap: 8px; flex-shrink: 0; }
-    .btn-sm {
-      padding: 9px 14px; border-radius: 10px; border: 1px solid #334155;
-      background: #1e293b; color: #e2e8f0; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
-    .btn-sm.primary { background: #059669; border-color: #10b981; color: #fff; }
-    .btn-sm.pause { background: #7c3aed; border-color: #a78bfa; color: #fff; }
-    .btn-sm.stop { background: #991b1b; border-color: #f87171; color: #fff; }
-    .btn-sm.warn { background: #b45309; border-color: #f59e0b; color: #fff; }
-
-    main { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 14px; }
-    .table-felt {
-      position: relative; width: 100%; max-width: 1240px; height: 88%; max-height: 660px;
-      background: radial-gradient(ellipse at center, #166534 0%, #064e3b 75%, #022c22 100%);
-      border: 14px solid #3f2e21; border-radius: 280px;
-      box-shadow: inset 0 0 55px rgba(0,0,0,0.7), 0 18px 40px rgba(0,0,0,0.75);
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% 25%, #16233b 0%, var(--bg-0) 72%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    .center-board {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5;
+    /* 상단 바 */
+    .topbar {
+      height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8, 13, 24, 0.85);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+      z-index: 20;
     }
-    .pot-display {
-      background: rgba(0,0,0,0.72); padding: 8px 24px; border-radius: 999px;
-      font-weight: 900; font-size: 22px; color: #fde047; border: 1.5px solid rgba(253,224,71,0.45);
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 196, 81, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(245, 196, 81, 0.35);
     }
-    .showdown-timer {
-      background: rgba(234, 179, 8, 0.22); border: 1px solid #facc15; color: #fef08a;
-      padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; display: none;
+    .top-actions { display: flex; gap: 8px; }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
     }
-    .community-cards { display: flex; gap: 10px; min-height: 108px; align-items: center; }
+    .btn:hover { border-color: rgba(255,255,255,0.35); transform: translateY(-1px); }
+    .btn.gold { background: linear-gradient(135deg, #f5c451, #d99b1e); color: #111827; border: none; }
 
-    /* 4컬러 카드 스타일 */
+    /* 메인 테이블 영역 */
+    .stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 126px;
+    }
+
+    .table-wrap {
+      position: relative;
+      width: min(940px, 95vw);
+      aspect-ratio: 16 / 9;
+      min-height: 410px;
+      max-height: 620px;
+    }
+
+    .felt {
+      position: absolute;
+      inset: 52px 68px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, var(--felt-1) 0%, var(--felt-2) 78%, #071713 100%);
+      border: 10px solid #1e293b;
+      box-shadow:
+        0 0 0 3px rgba(245, 196, 81, 0.25),
+        inset 0 0 60px rgba(0, 0, 0, 0.65),
+        0 26px 70px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .club-watermark {
+      position: absolute;
+      top: 22%;
+      font-size: 13px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.14);
+      font-weight: 700;
+    }
+
+    .pot-box {
+      background: rgba(5, 10, 18, 0.72);
+      border: 1px solid rgba(245, 196, 81, 0.35);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .board { display: flex; gap: 8px; min-height: 78px; align-items: center; }
+
+    .status-banner {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(0,0,0,0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    /* 카드 */
     .card {
-      width: 76px; height: 108px; background: #ffffff; border-radius: 11px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 950; font-size: 34px; line-height: 1.02; letter-spacing: -1px;
-      box-shadow: 0 6px 14px rgba(0,0,0,0.55); user-select: none;
+      width: 54px;
+      height: 76px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 6px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+      border: 1px solid rgba(15,23,42,0.15);
+      position: relative;
+    }
+    .card.sm { width: 38px; height: 54px; padding: 3px 4px; font-size: 11px; border-radius: 6px; }
+    .card.red { color: #dc2626; }
+    .card.back {
+      background: repeating-linear-gradient(
+        45deg,
+        #1d4ed8,
+        #1d4ed8 6px,
+        #1e3a8a 6px,
+        #1e3a8a 12px
+      );
       border: 2px solid #e2e8f0;
     }
-    .card.suit-s { color: #0f172a; } /* 스페이드: 블랙 */
-    .card.suit-h { color: #dc2626; } /* 하트: 레드 */
-    .card.suit-d { color: #2563eb; } /* 다이아: 블루 */
-    .card.suit-c { color: #15803d; } /* 클럽: 그린 */
-    .card.hidden {
-      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 7px, #1e3a8a 7px, #1e3a8a 14px);
-      border: 2px solid #93c5fd;
-    }
-    .card.mini { width: 54px; height: 78px; font-size: 25px; line-height: 1.0; letter-spacing: -0.8px; border-radius: 8px; position: relative; }
-    .card.my-clickable { cursor: pointer; transition: transform 0.14s, box-shadow 0.14s; }
-    .card.my-clickable:hover { transform: translateY(-4px); box-shadow: 0 8px 18px rgba(56, 189, 248, 0.55); border-color: #38bdf8; }
-    .card.is-shown { outline: 2.5px solid #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.65); }
-    .card-show-badge {
-      position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
-      background: #facc15; color: #0f172a; font-size: 9px; font-weight: 900;
-      padding: 1px 5px; border-radius: 999px; border: 1px solid #0f172a; white-space: nowrap;
-    }
-    .card.rabbit-card {
-      border: 2px dashed #38bdf8; background: #f0f9ff; position: relative;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
-    }
-    .rabbit-badge {
-      position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
-      background: #0284c7; color: #fff; font-size: 9px; font-weight: 900;
-      padding: 1px 6px; border-radius: 999px; white-space: nowrap;
-    }
-    .reveal-controls {
-      display: flex; gap: 4px; justify-content: center; margin-top: 4px;
-    }
-    .reveal-mini-btn {
-      padding: 2px 7px; border-radius: 6px; border: 1px solid #475569;
-      background: rgba(15, 23, 42, 0.92); color: #e2e8f0; font-size: 10px; font-weight: 800; cursor: pointer;
-    }
-    .reveal-mini-btn.active {
-      border-color: #facc15; background: rgba(250, 204, 21, 0.25); color: #fef08a;
-    }
-    .rabbit-btn {
-      background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
-      border: 1.5px solid #7dd3fc; padding: 6px 14px; border-radius: 999px;
-      font-size: 13px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.5);
-      animation: pulseRabbit 1.4s infinite;
-    }
-    @keyframes pulseRabbit {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.05); }
-    }
+    .card .rank { font-size: 14px; line-height: 1; }
+    .card.sm .rank { font-size: 11px; }
+    .card .suit { font-size: 16px; line-height: 1; align-self: center; }
+    .card.sm .suit { font-size: 13px; }
+    .card .suit-corner { font-size: 10px; align-self: flex-end; line-height: 1; }
 
+    /* 좌석 (6-max 타원 배치) */
     .seat {
-      position: absolute; width: 162px; transform: translate(-50%, -50%);
-      background: transparent; border: none; padding: 0; text-align: center; transition: 0.2s; z-index: 10;
+      position: absolute;
+      width: 152px;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 5;
     }
-    .seat.active-turn { border-color: #facc15; box-shadow: 0 0 22px rgba(250, 204, 21, 0.85); }
-    .seat.folded { opacity: 0.85; }
-    .seat.folded .seat-header { opacity: 0.55; }
-    .seat.folded .card { filter: brightness(0.42) contrast(0.9); }
-    .seat.empty {
-      background: rgba(15, 23, 42, 0.6); border: 1.5px dashed #475569; cursor: pointer; padding: 16px 8px;
-    }
-    .seat.empty.pending { border-color: #facc15; background: rgba(250, 204, 21, 0.14); }
-    .seat.empty:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
-    .seat-name { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .seat-chips { font-size: 14px; color: #38bdf8; font-weight: 800; margin-top: 2px; }
-    .seat-bb { font-size: 11px; color: #94a3b8; }
-    .seat-cards { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+    .seat.folded { opacity: 0.42; }
 
-    /* 카드와 분리된 독립 베팅 칩 배지 */
-    .seat-header {
-      background: rgba(15, 23, 42, 0.96); border: 2px solid #334155; border-radius: 14px;
-      padding: 7px 9px; box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    .seat-cards { display: flex; gap: 3px; height: 54px; align-items: center; }
+
+    .avatar-ring {
+      width: 100%;
+      background: var(--panel);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 6px 9px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+      position: relative;
     }
-    .seat.active-turn .seat-header { border-color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.75); }
-    .seat.away .seat-header { border-color: #f97316; background: rgba(67, 20, 7, 0.92); }
-    .away-tag { font-size: 11px; color: #fdba74; font-weight: 900; margin-top: 2px; }
-    .seat-cards-wrap { margin-top: 7px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-    .action-bar-wrap {
-      width: 124px; height: 7px; background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 999px; overflow: hidden;
+    .seat.active .avatar-ring {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.28), 0 12px 26px rgba(0,0,0,0.6);
     }
-    .action-bar-fill {
-      height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
-      transition: width 0.1s linear;
-    }
-    .seat-bet-chip {
-      margin-top: 4px;
-      background: #fef08a; border: 2px solid #ca8a04; color: #0f172a;
-      font-size: 12px; font-weight: 900; padding: 2px 11px; border-radius: 999px;
-      white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+
+    .seat-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+    .seat-stack { font-size: 11px; color: var(--gold); margin-top: 2px; font-weight: 600; }
+    .seat-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(148,163,184,0.18);
+      color: #e2e8f0;
+      margin-top: 3px;
+      display: inline-block;
     }
     .dealer-btn {
-      position: absolute; top: -11px; right: -11px; width: 26px; height: 26px; border-radius: 50%;
-      background: #facc15; color: #000; font-weight: 900; font-size: 14px;
-      display: flex; align-items: center; justify-content: center; border: 2px solid #000;
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 2px solid #0f172a;
+      font-size: 11px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
     }
-    .rank-tag { font-size: 12px; color: #4ade80; font-weight: 900; margin-top: 4px; }
-
-    footer {
-      min-height: 170px; background: #111b29; border-top: 1px solid #1e293b;
-      display: flex; justify-content: space-between; align-items: stretch; padding: 12px 18px; gap: 16px;
+    .bet-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
     }
-    .chat-wrap {
-      flex: 1; max-width: 470px; display: flex; flex-direction: column; gap: 6px;
-      background: #0b131e; border: 1px solid #1e293b; border-radius: 12px; padding: 8px 10px;
+    .timer-bar {
+      height: 3px;
+      width: 100%;
+      background: rgba(255,255,255,0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
     }
-    .chat-messages { flex: 1; max-height: 108px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
-    .chat-row { display: flex; gap: 6px; }
-    .chat-row input {
-      flex: 1; padding: 8px 12px; border-radius: 9px; border: 1px solid #334155;
-      background: #162232; color: #fff; font-size: 13px;
-    }
-    .chat-row button {
-      padding: 8px 14px; border-radius: 9px; border: none; background: #0284c7;
-      color: #fff; font-weight: 800; font-size: 13px; cursor: pointer;
-    }
-
-    .action-panel { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 10px; flex: 1.4; }
-    .raise-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 15px; }
-    .raise-controls input[type="range"] { width: 185px; height: 24px; }
-    .preset-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-    .preset-btn {
-      padding: 9px 13px; border-radius: 9px; border: 1px solid #475569;
-      background: #1e293b; color: #fde68a; font-size: 13px; font-weight: 900; cursor: pointer;
-    }
-    .preset-btn.step-btn { color: #93c5fd; }
-    .preset-btn.allin-btn { background: #7c2d12; border-color: #fb923c; color: #ffedd5; }
-    .action-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-    .act-btn {
-      padding: 14px 24px; border: none; border-radius: 12px; font-weight: 900; font-size: 16px; cursor: pointer;
-    }
-    .act-fold { background: #dc2626; color: #fff; }
-    .act-call { background: #2563eb; color: #fff; }
-    .act-raise { background: #16a34a; color: #fff; }
-    .act-btn:disabled, .preset-btn:disabled {
-      opacity: 0.35; cursor: not-allowed; filter: grayscale(0.4);
-    }
-    .pre-action-bar {
-      display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center;
-    }
-    .pre-act-btn {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 11px 16px; border-radius: 11px; border: 1.5px solid #475569;
-      background: #0f172a; color: #cbd5e1; font-size: 14px; font-weight: 900;
-      cursor: pointer; transition: 0.15s; user-select: none;
-    }
-    .pre-act-btn .chk-box {
-      width: 17px; height: 17px; border-radius: 5px; border: 2px solid #64748b;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 900; background: #1e293b; color: transparent;
-    }
-    .pre-act-btn.selected {
-      border-color: #facc15; background: rgba(250, 204, 21, 0.18); color: #fef08a;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
-    }
-    .pre-act-btn.selected .chk-box {
-      border-color: #facc15; background: #facc15; color: #0f172a;
-    }
-    .pre-act-btn.fold-opt.selected {
-      border-color: #f87171; background: rgba(220, 38, 38, 0.22); color: #fecaca;
-    }
-    .pre-act-btn.fold-opt.selected .chk-box {
-      border-color: #f87171; background: #ef4444; color: #fff;
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--ok), var(--gold), var(--danger));
+      transition: width 0.25s linear;
     }
 
-    #hostModal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 90;
-      align-items: center; justify-content: center; padding: 18px;
+    /* 좌석 좌표 (6-max) */
+    .seat-0 { left: 50%; top: 94%; } /* Hero */
+    .seat-1 { left: 16%; top: 76%; }
+    .seat-2 { left: 9%;  top: 34%; }
+    .seat-3 { left: 50%; top: 7%;  }
+    .seat-4 { left: 91%; top: 34%; }
+    .seat-5 { left: 84%; top: 76%; }
+
+    /* 하단 액션 바 */
+    .controls {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(8, 13, 24, 0.94);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
     }
-    .modal-card {
-      background: #162232; border: 1px solid #334155; border-radius: 18px;
-      padding: 24px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    .raise-box { display: flex; align-items: center; gap: 10px; min-width: 240px; }
+    .raise-box input[type="range"] { width: 150px; accent-color: var(--gold); }
+    .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .act {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      border: none;
+      cursor: pointer;
     }
-    .modal-card h3 { margin-bottom: 14px; color: #facc15; font-size: 20px; }
-    .section-box {
-      background: #0f172a; border: 1px solid #334155; border-radius: 12px;
-      padding: 12px 14px; margin-bottom: 14px;
+    .act:disabled { opacity: 0.35; cursor: not-allowed; }
+    .act.fold { background: #334155; color: #f8fafc; }
+    .act.check { background: #0284c7; color: #fff; }
+    .act.raise { background: linear-gradient(135deg, #f5c451, #eab308); color: #0f172a; }
+
+    /* 공지/로그 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      place-items: center;
+      z-index: 50;
     }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; gap: 8px; }
-    .row input[type="number"] {
-      width: 120px; padding: 7px 10px; background: #0f172a; border: 1px solid #334155;
-      color: #fff; border-radius: 8px; font-size: 14px;
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: min(460px, 92vw);
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 16px; }
+    .log-list {
+      max-height: 240px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      background: rgba(0,0,0,0.3);
+      padding: 10px;
+      border-radius: 10px;
     }
   </style>
 </head>
 <body>
-
-  <div id="joinScreen">
-    <div class="join-box">
-      <h1>♠️ 프렌즈 홀덤</h1>
-      <p>2,000 / 5,000 (Ante 1,000) · 4컬러 덱</p>
-      <div class="mode-switch">
-        <button type="button" class="mode-btn active" id="modeHandyBtn" onclick="setMode('HANDY')">핸디 접속</button>
-        <button type="button" class="mode-btn" id="modeHostBtn" onclick="setMode('HOST')">방장 관리자 모드</button>
-      </div>
-      <input id="roomInput" type="text" placeholder="방 코드 (예: friends)" value="friends" />
-      <input id="nameInput" type="text" placeholder="핸디 닉네임 입력" maxlength="10" />
-      <input id="hostKeyInput" type="password" autocomplete="new-password" placeholder="방장 관리자 키 (화면에는 ••••로 숨김)" style="display:none;" />
-      <button type="button" class="submit-btn" onclick="joinGame()">입장하기</button>
+  <header class="topbar">
+    <div class="brand">
+      <span>FRIENDS HOLD'EM</span>
+      <span class="badge">UI PROTOTYPE</span>
     </div>
-  </div>
-
-  <header>
-    <div class="header-meta">
-      <span class="badge" id="roomTitle">방: -</span>
-      <span id="blindInfo" style="color:#94a3b8; font-weight:800;">2,000/5,000 (Ante 1,000)</span>
-      <span class="rake-badge" id="totalRakeBadge" style="display:none;">🏦 누적 레이크: 0 (0핸드)</span>
-      <span id="autoStartTag" style="color:#4ade80; font-weight:800;">자동: ON</span>
-      <span id="pendingBadge" style="display:none; background:#facc15; color:#000; padding:5px 11px; border-radius:999px; font-weight:900; font-size:13px;">착석요청: 0</span>
-    </div>
-    <div class="top-btns">
-      <button class="btn-sm" id="soundBtn" onclick="toggleSound()">🔊 소리 ON</button>
-      <button class="btn-sm" onclick="copyInviteLink()">🔗 링크 복사</button>
-      <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">💤 자리 비우기</button>
-      <button class="btn-sm primary" id="startHandBtn" style="display:none;" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
-      <button class="btn-sm pause" id="pauseBtn" style="display:none;" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
-      <button class="btn-sm stop" id="stopBtn" style="display:none;" onclick="socket.emit('hostStopTable')">⏹ 정지</button>
-      <button class="btn-sm warn" id="hostModalBtn" style="display:none;" onclick="openHostModal()">👑 방장 관리</button>
+    <div class="top-actions">
+      <button class="btn" onclick="toggleModal('noticeModal', true)">클럽 공지</button>
+      <button class="btn" onclick="toggleModal('logModal', true)">핸드 로그</button>
+      <button class="btn gold" onclick="startNewHand()">새 핸드 시작</button>
     </div>
   </header>
 
-  <main>
-    <div class="table-felt" id="tableFelt">
-      <div class="center-board">
-        <div class="pot-display" id="potDisplay">POT: 0</div>
-        <div class="showdown-timer" id="showdownTimer">쇼다운 4.0초</div>
-        <div class="community-cards" id="communityCards"></div>
-        <button type="button" class="rabbit-btn" id="rabbitHuntBtn" style="display:none;" onclick="triggerRabbitHunt()">🐇 래빗헌팅 (남은 보드 보기)</button>
-        <div id="stageText" style="font-size:14px; color:#a7f3d0; font-weight:900;">WAITING</div>
+  <main class="stage">
+    <div class="table-wrap">
+      <div class="felt">
+        <div class="club-watermark">FRIENDS CLUB · 10/20</div>
+        <div class="pot-box">POT <span id="potValue">0</span></div>
+        <div class="board" id="board"></div>
+        <div class="status-banner" id="statusText">테이블 준비 완료</div>
       </div>
+      <div id="seats"></div>
     </div>
   </main>
 
-  <footer>
-    <div class="chat-wrap">
-      <div class="chat-messages" id="chatBox"></div>
-      <div class="chat-row">
-        <input id="chatInput" type="text" placeholder="핸디 채팅 입력..." maxlength="160" onkeydown="if(event.key==='Enter') sendChat()" />
-        <button onclick="sendChat()">전송</button>
-      </div>
+  <section class="controls">
+    <div class="raise-box">
+      <span style="font-size:12px;color:var(--muted)">레이즈</span>
+      <input type="range" id="raiseRange" min="40" max="2000" step="20" value="60" oninput="syncRaise()" />
+      <strong id="raiseLabel" style="color:var(--gold);font-size:13px;">60</strong>
     </div>
-    <div class="action-panel" id="actionPanel">
-      <div style="font-size:15px; color:#94a3b8; font-weight:700;">빈 좌석을 눌러 착석 요청을 보내세요.</div>
+    <div class="action-btns">
+      <button class="act fold" id="btnFold" onclick="playerAction('fold')">폴드</button>
+      <button class="act check" id="btnCall" onclick="playerAction('call')">체크/콜</button>
+      <button class="act raise" id="btnRaise" onclick="playerAction('raise')">레이즈</button>
     </div>
-  </footer>
+  </section>
 
-  <div id="hostModal">
-    <div class="modal-card">
-      <h3>👑 방장 관리자 패널</h3>
+  <div class="modal-backdrop" id="noticeModal" onclick="if(event.target===this)toggleModal('noticeModal',false)">
+    <div class="modal">
+      <h3>클럽 공지 (온보딩)</h3>
+      <p style="font-size:13px;color:#cbd5e1;line-height:1.6;">
+        • 블라인드: 10 / 20<br/>
+        • 매너 타임아웃: 15초 (UI 시뮬레이션)<br/>
+        • 본 화면은 포커나우 스타일 UI/로직 검증용 로컬 프로토타입입니다.
+      </p>
+      <button class="btn gold" onclick="toggleModal('noticeModal',false)">닫기</button>
+    </div>
+  </div>
 
-      <div class="section-box">
-        <div class="row" style="margin-bottom:0;">
-          <div id="poolSummaryText">🏦 누적 레이크: <strong>0</strong> (0핸드)</div>
-          <button class="btn-sm" onclick="socket.emit('hostResetRakeStats')">기록 초기화</button>
-        </div>
+  <div class="modal-backdrop" id="logModal" onclick="if(event.target===this)toggleModal('logModal',false)">
+    <div class="modal">
+      <h3>핸드 히스토리</h3>
+      <div class="log-list" id="logList"></div>
+      <div style="margin-top:10px;text-align:right;">
+        <button class="btn" onclick="toggleModal('logModal',false)">닫기</button>
       </div>
-
-      <div class="section-box">
-        <div style="font-size:14px; font-weight:900; color:#facc15; margin-bottom:8px;">착석 승인 대기 목록</div>
-        <div id="pendingList"></div>
-      </div>
-
-      <div class="section-box">
-        <div class="row"><span>SB</span><input type="number" id="setSb" value="2000" /></div>
-        <div class="row"><span>BB</span><input type="number" id="setBb" value="5000" /></div>
-        <div class="row"><span>BB 앤티</span><input type="number" id="setAnte" value="1000" /></div>
-        <div class="row"><span>기본 시작 칩</span><input type="number" id="setChips" value="500000" /></div>
-        <div class="row"><span>레이크 %</span><input type="number" id="setRakePercent" step="0.5" value="5" /></div>
-        <div class="row"><span>레이크 상한</span><input type="number" id="setRakeCap" value="35000" /></div>
-        <div class="row"><span>No Flop No Drop</span><input type="checkbox" id="setNoFlopNoDrop" checked style="width:20px;height:20px;" /></div>
-        <div class="row"><span>쇼다운 4초 자동진행</span><input type="checkbox" id="setAutoStart" checked style="width:20px;height:20px;" /></div>
-        <button class="btn-sm primary" style="width:100%;" onclick="saveHostSettings()">설정 저장</button>
-      </div>
-
-      <div class="section-box">
-        <div style="font-size:14px; font-weight:900; margin-bottom:8px;">좌석 스택 조정 / 리바이 / 비우기</div>
-        <div id="hostPlayerList"></div>
-      </div>
-
-      <button class="btn-sm" style="width:100%;" onclick="closeHostModal()">닫기</button>
     </div>
   </div>
 
   <script>
-    const socket = io();
-    let selectedMode = 'HANDY';
-    let latestState = null;
-    let timerInterval = null;
-    const STEP_UNIT = 5000;
+    const SUITS = ['♠', '♥', '♦', '♣'];
+    const RANKS = ['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
+    const SB = 10, BB = 20;
 
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('room')) document.getElementById('roomInput').value = urlParams.get('room');
+    let state = {
+      dealer: 0,
+      players: [
+        { id: 0, name: '나 (Hero)', stack: 2000, cards: [], bet: 0, folded: false, isBot: false, lastAct: '' },
+        { id: 1, name: '민수', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
+        { id: 2, name: '지훈', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
+        { id: 3, name: '서연', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
+        { id: 4, name: '도현', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
+        { id: 5, name: '유진', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
+      ],
+      deck: [],
+      board: [],
+      pot: 0,
+      street: 'preflop',
+      currentBet: 0,
+      turn: 0,
+      actedThisRound: new Set(),
+      logs: [],
+      timerPct: 100,
+      timerId: null
+    };
 
-    const SEAT_POS = [
-      { top: '94%', left: '50%' },
-      { top: '86%', left: '19%' },
-      { top: '61%', left: '5%'  },
-      { top: '28%', left: '7%'  },
-      { top: '8%',  left: '26%' },
-      { top: '5%',  left: '50%' },
-      { top: '8%',  left: '74%' },
-      { top: '28%', left: '93%' },
-      { top: '61%', left: '95%' },
-      { top: '86%', left: '81%' }
-    ];
-
-    const SUIT_ICON = { s: '♠', h: '♥', d: '♦', c: '♣' };
-    let soundEnabled = true;
-    let audioCtx = null;
-    let lastHandCount = 0;
-    let lastCommCount = 0;
-    let lastTurnSeat = -1;
-    let lastStage = '';
-    let boardAnimTimers = [];
-    let actionBarInterval = null;
-    // Poker Now 스타일 프리액션 상태: null | 'CHECK_FOLD' | 'CHECK' | 'CALL_CURRENT' | 'CALL_ANY'
-    let preAction = null;
-    let preActionHandCount = -1;
-    let preActionStage = '';
-    let preActionTargetBet = -1;
-    let lastExecutedTurnKey = '';
-
-    function formatRank(rank) {
-      return rank === 'T' ? '10' : rank;
+    function toggleModal(id, open) {
+      document.getElementById(id).classList.toggle('open', open);
     }
 
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 소리 ON' : '🔇 소리 OFF';
-      if (soundEnabled) playTone(660, 0.08, 'sine');
+    function addLog(msg) {
+      state.logs.unshift(`[${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}] ${msg}`);
+      document.getElementById('logList').innerHTML = state.logs.slice(0, 60).map(l => `<div>${l}</div>`).join('');
     }
 
-    let reverbNode = null;
-
-    function ensureAudioCtx() {
-      if (!soundEnabled) return null;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        if (!reverbNode) {
-          const len = Math.floor(audioCtx.sampleRate * 0.42);
-          const impulse = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
-          for (let ch = 0; ch < 2; ch++) {
-            const d = impulse.getChannelData(ch);
-            for (let i = 0; i < len; i++) {
-              d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
-            }
-          }
-          const convolver = audioCtx.createConvolver();
-          convolver.buffer = impulse;
-          const wetGain = audioCtx.createGain();
-          wetGain.gain.value = 0.16;
-          convolver.connect(wetGain);
-          wetGain.connect(audioCtx.destination);
-          reverbNode = convolver;
-        }
-        return audioCtx;
-      } catch (e) { return null; }
+    function makeDeck() {
+      const d = [];
+      for (const s of SUITS) for (let r = 0; r < RANKS.length; r++) d.push({ r, rank: RANKS[r], suit: s });
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
     }
 
-    function connectOut(node, wet = false) {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      node.connect(ctx.destination);
-      if (wet && reverbNode) node.connect(reverbNode);
-    }
-
-    function playNoiseBurst(duration = 0.06, filterFreq = 1800, gainVal = 0.12, q = 1.2, wet = false) {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const sampleCount = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < sampleCount; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.38));
-      }
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
-      filter.Q.setValueAtTime(q, ctx.currentTime);
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(gainVal, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
-
-      src.connect(filter);
-      filter.connect(gain);
-      connectOut(gain, wet);
-      src.start();
-    }
-
-    function playTone(freq, duration = 0.18, type = 'sine', gainVal = 0.04, wet = true) {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const harm = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const harmGain = ctx.createGain();
-
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      harm.type = 'sine';
-      harm.frequency.setValueAtTime(freq * 2, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
-
-      harmGain.gain.setValueAtTime(gainVal * 0.18, now);
-      harmGain.gain.exponentialRampToValueAtTime(0.0002, now + duration * 0.65);
-
-      osc.connect(gain);
-      harm.connect(harmGain);
-      harmGain.connect(gain);
-      connectOut(gain, wet);
-
-      osc.start(now);
-      harm.start(now);
-      osc.stop(now + duration + 0.02);
-      harm.stop(now + duration + 0.02);
-    }
-
-    function playCardDealSound() {
-      // 프리미엄 펠트 위 카드 스냅 + 부드러운 착지
-      playNoiseBurst(0.085, 2900, 0.14, 1.1, false);
-      setTimeout(() => playNoiseBurst(0.045, 950, 0.08, 1.8, true), 28);
-      playTone(260, 0.06, 'triangle', 0.018, false);
-    }
-
-    function playChipSound() {
-      // 묵직한 클레이 칩 스택이 맞물리는 로우-미드 카지노 사운드
-      const taps = [
-        { ms: 0,  f: 2150, q: 7.5, g: 0.12 },
-        { ms: 38, f: 2480, q: 8.2, g: 0.11 },
-        { ms: 76, f: 2790, q: 7.0, g: 0.09 }
-      ];
-      taps.forEach(t => {
-        setTimeout(() => {
-          playNoiseBurst(0.022, t.f, t.g, t.q, true);
-          playTone(t.f * 0.45, 0.045, 'triangle', 0.022, true);
-        }, t.ms);
-      });
-    }
-
-    function playTurnAlertSound() {
-      // 하이엔드 라운지 차임 (따뜻한 5도 화음)
-      playTone(880, 0.38, 'sine', 0.032, true);
-      setTimeout(() => playTone(1318.5, 0.46, 'sine', 0.028, true), 120);
-    }
-
-    function playWinChimeSound() {
-      // 팟 획득 시 부드러운 메이저 아르페지오
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((n, i) => {
-        setTimeout(() => playTone(n, 0.42, 'sine', 0.026, true), i * 75);
-      });
-    }
-
-    function setMode(mode) {
-      selectedMode = mode;
-      document.getElementById('modeHandyBtn').classList.toggle('active', mode === 'HANDY');
-      document.getElementById('modeHostBtn').classList.toggle('active', mode === 'HOST');
-      document.getElementById('nameInput').style.display = mode === 'HANDY' ? 'block' : 'none';
-      document.getElementById('hostKeyInput').style.display = mode === 'HOST' ? 'block' : 'none';
-    }
-
-    function joinGame() {
-      const roomId = document.getElementById('roomInput').value.trim() || 'friends';
-      if (selectedMode === 'HOST') {
-        const hostKey = document.getElementById('hostKeyInput').value;
-        socket.emit('joinRoom', { roomId, name: '방장', role: 'HOST', hostKey });
-      } else {
-        const name = document.getElementById('nameInput').value.trim();
-        if (!name) return alert('닉네임을 입력해 주세요.');
-        socket.emit('joinRoom', { roomId, name, role: 'HANDY' });
-      }
-    }
-
-    socket.on('authError', (msg) => alert(msg));
-    socket.on('authSuccess', () => {
-      document.getElementById('joinScreen').style.display = 'none';
-    });
-
-    function sendChat() {
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text) return;
-      socket.emit('sendChat', text);
-      input.value = '';
-    }
-
-    function copyInviteLink() {
-      if (!latestState) return;
-      const url = `${window.location.origin}/?room=${encodeURIComponent(latestState.id)}`;
-      navigator.clipboard.writeText(url).then(() => alert('초대 링크가 복사되었습니다:\n' + url));
-    }
-
-    function renderCard(c, mini = false, opts = {}) {
-      if (!c) return '';
-      if (c.hidden) return `<div class="card ${mini ? 'mini' : ''} hidden"></div>`;
-      const isShown = Boolean(opts.isShown || c.revealed);
-      const isClickable = Boolean(opts.clickable);
-      const isRabbit = Boolean(c.isRabbit);
-      const clickAttr = isClickable ? `onclick="toggleMyCard(${opts.cardIdx})"` : '';
-      const titleAttr = isClickable ? `title="클릭하여 상대에게 이 카드 오픈/숨기기"` : '';
-      return `<div class="card ${mini ? 'mini' : ''} suit-${c.suit} ${isClickable ? 'my-clickable' : ''} ${isShown ? 'is-shown' : ''} ${isRabbit ? 'rabbit-card' : ''}" ${clickAttr} ${titleAttr}>
-        ${isRabbit ? '<span class="rabbit-badge">RABBIT</span>' : ''}
-        <div>${formatRank(c.rank)}</div>
-        <div style="font-size:${mini ? '27px' : '38px'}; line-height:1; margin-top:1px;">${SUIT_ICON[c.suit]}</div>
-        ${isShown ? '<span class="card-show-badge">OPEN</span>' : ''}
-      </div>`;
-    }
-
-    function toggleMyCard(cardIdx) {
-      playNoiseBurst(0.035, 1900, 0.11, 1.5);
-      socket.emit('toggleRevealCard', cardIdx);
-    }
-
-    function triggerRabbitHunt() {
-      playCardDealSound();
-      socket.emit('rabbitHunt');
-    }
-
-    function startCountdownLoop(nextHandAt, stage) {
-      if (timerInterval) clearInterval(timerInterval);
-      const badge = document.getElementById('showdownTimer');
-      if (stage !== 'SHOWDOWN' || !nextHandAt || nextHandAt <= Date.now()) {
-        badge.style.display = 'none';
-        return;
-      }
-      badge.style.display = 'inline-block';
-      const update = () => {
-        const rem = Math.max(0, (nextHandAt - Date.now()) / 1000);
-        badge.textContent = `쇼다운 ${rem.toFixed(1)}초 후 다음 핸드`;
-        if (rem <= 0) clearInterval(timerInterval);
-      };
-      update();
-      timerInterval = setInterval(update, 100);
-    }
-
-    socket.on('roomState', (state) => {
-      latestState = state;
-      document.getElementById('roomTitle').textContent = `방: ${state.id}`;
-      document.getElementById('blindInfo').textContent = `${state.sb.toLocaleString()}/${state.bb.toLocaleString()} (Ante ${state.ante.toLocaleString()})`;
-      document.getElementById('potDisplay').textContent = `POT: ${state.pot.toLocaleString()}`;
-      document.getElementById('stageText').textContent = state.stage;
-      const rabbitBtn = document.getElementById('rabbitHuntBtn');
-      if (rabbitBtn) {
-        rabbitBtn.style.display = state.canRabbitHunt ? 'inline-block' : 'none';
-      }
-      startCountdownLoop(state.nextHandAt, state.stage);
-
-      const autoTag = document.getElementById('autoStartTag');
-      if (!state.autoStartNextHand) {
-        autoTag.textContent = '자동: OFF';
-        autoTag.style.color = '#f87171';
-      } else if (state.autoStartPaused) {
-        autoTag.textContent = '자동: PAUSED';
-        autoTag.style.color = '#c4b5fd';
-      } else {
-        autoTag.textContent = '자동: ON';
-        autoTag.style.color = '#4ade80';
-      }
-
-      const rakeBadge = document.getElementById('totalRakeBadge');
-      rakeBadge.style.display = state.isHost ? 'inline-block' : 'none';
-      if (state.isHost) {
-        rakeBadge.textContent = `🏦 누적 레이크: ${state.totalRakeCollected.toLocaleString()} (${state.handCount}핸드)`;
-      }
-
-      const pendingBadge = document.getElementById('pendingBadge');
-      if (state.isHost && state.pendingRequests.length > 0) {
-        pendingBadge.style.display = 'inline-block';
-        pendingBadge.textContent = `착석요청: ${state.pendingRequests.length}`;
-      } else {
-        pendingBadge.style.display = 'none';
-      }
-
-      const mySeatIdx = state.seats.findIndex(p => p && p.id === state.myId);
-      const standBtn = document.getElementById('standBtn');
-      standBtn.style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
-      if (mySeatIdx !== -1) {
-        standBtn.textContent = state.seats[mySeatIdx].away ? '✅ 자리 복귀' : '💤 자리 비우기';
-      }
-      document.getElementById('startHandBtn').style.display = state.isHost ? 'inline-block' : 'none';
-      const pauseBtn = document.getElementById('pauseBtn');
-      pauseBtn.style.display = state.isHost ? 'inline-block' : 'none';
-      pauseBtn.textContent = state.autoStartPaused ? '▶ 재개' : '⏸ 푸시';
-      document.getElementById('stopBtn').style.display = state.isHost ? 'inline-block' : 'none';
-      document.getElementById('hostModalBtn').style.display = state.isHost ? 'inline-block' : 'none';
-
-      const commEl = document.getElementById('communityCards');
-      const targetCards = state.communityCards || [];
-      if (state.handCount !== lastHandCount || targetCards.length < lastCommCount) {
-        boardAnimTimers.forEach(t => clearTimeout(t));
-        boardAnimTimers = [];
-        lastCommCount = 0;
-      }
-      if (targetCards.length > lastCommCount) {
-        const startIdx = lastCommCount;
-        for (let i = startIdx; i < targetCards.length; i++) {
-          const delay = (i - startIdx) * 320;
-          const timer = setTimeout(() => {
-            const slice = targetCards.slice(0, i + 1);
-            commEl.innerHTML = slice.map(c => renderCard(c, false)).join('');
-            playCardDealSound();
-          }, delay);
-          boardAnimTimers.push(timer);
-        }
-        lastCommCount = targetCards.length;
-      } else {
-        commEl.innerHTML = targetCards.map(c => renderCard(c, false)).join('');
-      }
-
-      if (state.handCount !== lastHandCount && state.handCount > 0) {
-        playChipSound();
-        lastHandCount = state.handCount;
-      }
-      if (state.stage === 'SHOWDOWN' && lastStage !== 'SHOWDOWN') {
-        playChipSound();
-        setTimeout(() => playWinChimeSound(), 130);
-      }
-      if (mySeatIdx !== -1 && state.turnSeat === mySeatIdx && (lastTurnSeat !== mySeatIdx || state.handCount !== lastHandCount)) {
-        playTurnAlertSound();
-      }
-      lastTurnSeat = state.turnSeat;
-      lastStage = state.stage;
-
-      const felt = document.getElementById('tableFelt');
-      felt.querySelectorAll('.seat').forEach(el => el.remove());
-      const offset = mySeatIdx !== -1 ? mySeatIdx : 0;
-
-      for (let visualIdx = 0; visualIdx < 10; visualIdx++) {
-        const realSeatIdx = (visualIdx + offset) % 10;
-        const p = state.seats[realSeatIdx];
-        const pos = SEAT_POS[visualIdx];
-        const seatDiv = document.createElement('div');
-        seatDiv.style.top = pos.top;
-        seatDiv.style.left = pos.left;
-
-        if (!p) {
-          const isPending = (state.myPendingSeats || []).includes(realSeatIdx);
-          const hasAnyPending = (state.myPendingSeats || []).length > 0;
-          const canRequest = !state.isHost && mySeatIdx === -1 && !hasAnyPending;
-          seatDiv.className = `seat empty ${isPending ? 'pending' : ''}`;
-          seatDiv.innerHTML = `<div class="seat-header">${
-            isPending
-              ? `<div style="font-size:13px; color:#facc15; font-weight:900;">⏳ 바인 승인 대기</div>`
-              : `<div style="font-size:14px; color:#cbd5e1; font-weight:800;">+ ${realSeatIdx + 1}번 빈좌석</div>`
-          }</div>`;
-          if (canRequest) {
-            seatDiv.onclick = () => {
-              playChipSound();
-              socket.emit('requestSeat', realSeatIdx);
-            };
-          } else {
-            seatDiv.style.cursor = 'default';
-          }
-        } else {
-          const isTurn = state.turnSeat === realSeatIdx;
-          seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''}`;
-          seatDiv.innerHTML = `
-            ${p.bet > 0 ? `<div class="seat-bet-chip" style="margin-top:0; margin-bottom:5px;">BET ${p.bet.toLocaleString()}</div>` : ''}
-            <div class="seat-cards-wrap" style="margin-top:0;">
-              <div style="position:relative; display:inline-flex; justify-content:center;">
-                ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
-                <div class="seat-cards" style="margin-top:0;">${(() => {
-  const isMe = (realSeatIdx === mySeatIdx);
-  const revList = p.revealedIndices || [];
-  const cardsToRender = (p.hand && p.hand.length > 0)
-    ? p.hand
-    : (p.inHand && p.folded ? [{ hidden: true }, { hidden: true }] : []);
-  const canRevealAllFold = isMe && state.stage === 'SHOWDOWN' && state.allFoldWin && p.inHand && !p.folded && !c.hidden;
-  return cardsToRender.map((c, cIdx) => renderCard(c, true, {
-    clickable: canRevealAllFold,
-    cardIdx: cIdx,
-    isShown: canRevealAllFold && revList.includes(cIdx)
-  })).join('');
-})()}</div>
-              </div>
-              ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
-            </div>
-            <div class="seat-header" style="margin-top:6px;">
-              <div class="seat-name">${p.name}</div>
-              <div class="seat-chips">${p.chips.toLocaleString()}</div>
-              ${p.away ? '<div class="away-tag">💤 부재중 (다음 핸드 스킵)</div>' : ''}
-              ${(() => {
-                const isMe = (realSeatIdx === mySeatIdx);
-                const isAllFoldWinner = isMe && state.stage === 'SHOWDOWN' && state.allFoldWin && p.inHand && !p.folded;
-                if (!isAllFoldWinner || !p.hand || p.hand.length === 0 || p.hand[0].hidden) return '';
-                const rev = p.revealedIndices || [];
-                const show0 = rev.includes(0);
-                const show1 = rev.includes(1);
-                const showAll = show0 && show1;
-                return `<div class="reveal-controls">
-                  <button type="button" class="reveal-mini-btn ${show0 ? 'active' : ''}" onclick="toggleMyCard(0)">1번 ${show0 ? '숨김' : '오픈'}</button>
-                  <button type="button" class="reveal-mini-btn ${show1 ? 'active' : ''}" onclick="toggleMyCard(1)">2번 ${show1 ? '숨김' : '오픈'}</button>
-                  <button type="button" class="reveal-mini-btn ${showAll ? 'active' : ''}" onclick="toggleMyCard('ALL')">${showAll ? '전부 숨김' : '모두 오픈'}</button>
-                </div>`;
-              })()}
-            </div>
-            ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
-          `;
-        }
-        felt.appendChild(seatDiv);
-      }
-
-      const chatBox = document.getElementById('chatBox');
-      chatBox.innerHTML = (state.chatMessages || []).map(m =>
-        `<div><span style="color:#64748b;">[${m.time}]</span> <strong style="color:${m.isHost ? '#facc15' : '#38bdf8'};">${m.sender}:</strong> ${m.text}</div>`
-      ).join('');
-      chatBox.scrollTop = chatBox.scrollHeight;
-
-      handlePreActionState(state, mySeatIdx);
-      renderActionPanel(state, mySeatIdx);
-      startActionBarLoop(state);
-      if (document.getElementById('hostModal').style.display === 'flex') {
-        renderHostModalContent(state);
-      }
-    });
-
-    function togglePreAction(type, currentBet, handCount, stage) {
-      if (preAction === type) {
-        preAction = null;
-      } else {
-        preAction = type;
-        preActionHandCount = handCount;
-        preActionStage = stage;
-        preActionTargetBet = currentBet;
-        playNoiseBurst(0.03, 1400, 0.09, 2.0);
-      }
-      if (latestState) {
-        const mySeatIdx = latestState.seats.findIndex(p => p && p.id === latestState.myId);
-        renderActionPanel(latestState, mySeatIdx);
-      }
-    }
-
-    function handlePreActionState(state, mySeatIdx) {
-      if (mySeatIdx === -1 || state.isHost) {
-        preAction = null;
-        return;
-      }
-      const me = state.seats[mySeatIdx];
-      const inActiveHand = me && me.inHand && !me.folded && !me.allIn && !me.away &&
-        state.stage !== 'WAITING' && state.stage !== 'SHOWDOWN';
-
-      if (!inActiveHand) {
-        preAction = null;
-        return;
-      }
-
-      if (preAction && (preActionHandCount !== state.handCount || preActionStage !== state.stage)) {
-        preAction = null;
-      }
-
-      const toCall = Math.max(0, state.currentBet - me.bet);
-      // '체크'만 예약했는데 상대가 베팅하면 자동 해제 (Poker Now 동일)
-      if (preAction === 'CHECK' && toCall > 0) {
-        preAction = null;
-      }
-      // 특정 금액 '콜' 예약했는데 상대가 추가 레이즈하면 자동 해제 (Poker Now 동일)
-      if (preAction === 'CALL_CURRENT' && state.currentBet > preActionTargetBet) {
-        preAction = null;
-      }
-
-      if (state.turnSeat === mySeatIdx && preAction) {
-        const turnKey = `${state.handCount}-${state.stage}-${state.currentBet}-${me.bet}`;
-        if (lastExecutedTurnKey === turnKey) return;
-        lastExecutedTurnKey = turnKey;
-
-        const chosen = preAction;
-        preAction = null;
-
-        setTimeout(() => {
-          if (!latestState || latestState.turnSeat !== mySeatIdx) return;
-          const curMe = latestState.seats[mySeatIdx];
-          const curToCall = Math.max(0, latestState.currentBet - curMe.bet);
-          if (chosen === 'CHECK_FOLD') {
-            if (curToCall === 0) sendAction('CALL');
-            else sendAction('FOLD');
-          } else if (chosen === 'CHECK') {
-            if (curToCall === 0) sendAction('CALL');
-          } else if (chosen === 'CALL_CURRENT' || chosen === 'CALL_ANY') {
-            sendAction('CALL');
-          }
-        }, 180);
-      }
-    }
-
-    function renderActionPanel(state, mySeatIdx) {
-      const panel = document.getElementById('actionPanel');
-      if (state.isHost) {
-        panel.innerHTML = `<div style="font-size:15px; color:#facc15; font-weight:800;">👑 방장 관리자 모드 (착석 승인·스택 조정·진행 제어)</div>`;
-        return;
-      }
-      if (mySeatIdx === -1) {
-        panel.innerHTML = `<div style="font-size:15px; color:#38bdf8; font-weight:800;">빈 좌석을 눌러 착석 요청을 보내고 방장 승인을 기다리세요.</div>`;
-        return;
-      }
-
-      const me = state.seats[mySeatIdx];
-      const isMyTurn = state.turnSeat === mySeatIdx;
-      const inActiveHand = me && me.inHand && !me.folded && !me.allIn && !me.away &&
-        state.stage !== 'WAITING' && state.stage !== 'SHOWDOWN';
-
-      const toCall = Math.max(0, state.currentBet - me.bet);
-      const callAmt = Math.min(me.chips, toCall);
-      const maxTotal = me.chips + me.bet;
-      const minTotal = Math.min(maxTotal, state.currentBet + state.minRaise);
-      const potBase = Math.max(0, state.pot);
-      const calcPotTarget = (ratio) => clampRaise(
-        Math.round((state.currentBet + potBase * ratio) / STEP_UNIT) * STEP_UNIT,
-        minTotal,
-        maxTotal
-      );
-      const ratio1_3Total = calcPotTarget(1 / 3);
-      const ratio1_2Total = calcPotTarget(1 / 2);
-      const ratio3_4Total = calcPotTarget(3 / 4);
-      const potTotal = calcPotTarget(1);
-
-      const prevSlider = document.getElementById('raiseSlider');
-      const initialVal = (isMyTurn && prevSlider)
-        ? clampRaise(Number(prevSlider.value), minTotal, maxTotal)
-        : minTotal;
-
-      const disabledAttr = isMyTurn ? '' : 'disabled';
-
-      // 포커나우(Poker Now) 스타일 프리액션 바 + 항시 고정 베팅 UI
-      let topRowHtml = '';
-      if (!isMyTurn && inActiveHand) {
-        const callLabel = toCall === 0 ? '체크' : `콜 ${callAmt.toLocaleString()}`;
-        const callType = toCall === 0 ? 'CHECK' : 'CALL_CURRENT';
-
-        topRowHtml = `
-          <div class="pre-action-bar">
-            <button type="button" class="pre-act-btn fold-opt ${preAction === 'CHECK_FOLD' ? 'selected' : ''}"
-              onclick="togglePreAction('CHECK_FOLD', ${state.currentBet}, ${state.handCount}, '${state.stage}')">
-              <span class="chk-box">✓</span><span>체크 / 폴드</span>
-            </button>
-            <button type="button" class="pre-act-btn ${preAction === callType ? 'selected' : ''}"
-              onclick="togglePreAction('${callType}', ${state.currentBet}, ${state.handCount}, '${state.stage}')">
-              <span class="chk-box">✓</span><span>${callLabel}</span>
-            </button>
-            <button type="button" class="pre-act-btn ${preAction === 'CALL_ANY' ? 'selected' : ''}"
-              onclick="togglePreAction('CALL_ANY', ${state.currentBet}, ${state.handCount}, '${state.stage}')">
-              <span class="chk-box">✓</span><span>어떤 베팅이든 콜</span>
-            </button>
-          </div>
-        `;
-      } else {
-        topRowHtml = `
-          <div class="raise-controls">
-            <button class="preset-btn step-btn" ${disabledAttr} onclick="stepRaise(-${STEP_UNIT})">-5,000</button>
-            <input type="range" id="raiseSlider" ${disabledAttr} min="${minTotal}" max="${maxTotal}" step="${STEP_UNIT}" value="${initialVal}" oninput="syncRaiseLabel(this.value)" />
-            <button class="preset-btn step-btn" ${disabledAttr} onclick="stepRaise(${STEP_UNIT})">+5,000</button>
-            <span style="color:${isMyTurn ? '#f1f5f9' : '#64748b'};">금액: <strong id="raiseValText" style="color:${isMyTurn ? '#4ade80' : '#64748b'}; font-size:16px;">${initialVal.toLocaleString()}</strong></span>
-          </div>
-        `;
-      }
-
-      panel.innerHTML = `
-        ${topRowHtml}
-        <div class="preset-btns">
-          <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${ratio1_3Total}); playChipSound();">3/1</button>
-          <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${ratio1_2Total}); playChipSound();">2/1</button>
-          <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${ratio3_4Total}); playChipSound();">4/3</button>
-          <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${potTotal}); playChipSound();">팟</button>
-          <button class="preset-btn allin-btn" ${disabledAttr} onclick="setRaiseAmount(${maxTotal}); playChipSound();">올인</button>
-        </div>
-        <div class="action-btns">
-          <button class="act-btn act-fold" ${disabledAttr} onclick="sendAction('FOLD')">폴드</button>
-          <button class="act-btn act-call" ${disabledAttr} onclick="sendAction('CALL')">${toCall === 0 ? '체크' : '콜 (' + callAmt.toLocaleString() + ')'}</button>
-          <button class="act-btn act-raise" ${disabledAttr} onclick="sendRaise()">${state.currentBet === 0 ? '베팅' : '레이즈'}</button>
+    function renderCard(c, small = false, hidden = false) {
+      if (hidden) return `<div class="card back ${small ? 'sm' : ''}"></div>`;
+      const red = c.suit === '♥' || c.suit === '♦';
+      return `
+        <div class="card ${small ? 'sm' : ''} ${red ? 'red' : ''}">
+          <span class="rank">${c.rank}</span>
+          <span class="suit">${c.suit}</span>
+          <span class="suit-corner">${c.suit}</span>
         </div>
       `;
     }
 
-    function clampRaise(val, minVal, maxVal) { return Math.max(minVal, Math.min(maxVal, val)); }
-    function syncRaiseLabel(val) {
-      const el = document.getElementById('raiseValText');
-      if (el) el.textContent = Number(val).toLocaleString();
+    function startNewHand() {
+      clearInterval(state.timerId);
+      state.deck = makeDeck();
+      state.board = [];
+      state.pot = 0;
+      state.street = 'preflop';
+      state.actedThisRound = new Set();
+      state.dealer = (state.dealer + 1) % state.players.length;
+
+      for (const p of state.players) {
+        if (p.stack < BB) p.stack = 2000;
+        p.cards = [state.deck.pop(), state.deck.pop()];
+        p.bet = 0;
+        p.folded = false;
+        p.lastAct = '';
+      }
+
+      const sbIdx = (state.dealer + 1) % 6;
+      const bbIdx = (state.dealer + 2) % 6;
+      postBlind(sbIdx, SB, 'SB');
+      postBlind(bbIdx, BB, 'BB');
+      state.currentBet = BB;
+      state.turn = (bbIdx + 1) % 6;
+
+      addLog(`--- 새 핸드 시작 (딜러: ${state.players[state.dealer].name}) ---`);
+      setStatus('프리플랍 베팅 진행 중');
+      render();
+      scheduleTurn();
     }
-    function setRaiseAmount(val) {
-      const slider = document.getElementById('raiseSlider');
-      if (!slider) return;
-      const next = clampRaise(Number(val), Number(slider.min), Number(slider.max));
-      slider.value = next;
-      syncRaiseLabel(next);
+
+    function postBlind(idx, amt, tag) {
+      const p = state.players[idx];
+      const paid = Math.min(p.stack, amt);
+      p.stack -= paid;
+      p.bet += paid;
+      state.pot += paid;
+      p.lastAct = tag;
     }
-    function stepRaise(delta) {
-      const slider = document.getElementById('raiseSlider');
-      if (!slider) return;
-      setRaiseAmount(Number(slider.value) + delta);
+
+    function setStatus(msg) {
+      document.getElementById('statusText').textContent = msg;
     }
-    function playActionSound(type, isCheck = false) {
-      if (type === 'FOLD') {
-        playNoiseBurst(0.08, 1100, 0.14, 1.4);
-      } else if (type === 'CALL') {
-        if (isCheck) {
-          playNoiseBurst(0.04, 720, 0.16, 2.2);
-        } else {
-          playChipSound();
+
+    function activePlayers() {
+      return state.players.filter(p => !p.folded);
+    }
+
+    function scheduleTurn() {
+      clearInterval(state.timerId);
+      state.timerPct = 100;
+      const p = state.players[state.turn];
+      if (!p || p.folded) return;
+
+      state.timerId = setInterval(() => {
+        state.timerPct -= 6.6;
+        const fill = document.getElementById('timer-' + p.id);
+        if (fill) fill.style.width = Math.max(0, state.timerPct) + '%';
+        if (state.timerPct <= 0) {
+          clearInterval(state.timerId);
+          applyAction(p.id, 'fold');
         }
-      } else if (type === 'RAISE') {
-        playChipSound();
-        setTimeout(() => playChipSound(), 90);
+      }, 1000);
+
+      if (p.isBot) {
+        setTimeout(() => {
+          if (state.turn !== p.id || p.folded) return;
+          const toCall = state.currentBet - p.bet;
+          const r = Math.random();
+          if (toCall === 0) {
+            applyAction(p.id, r < 0.2 ? 'raise' : 'call');
+          } else if (toCall <= BB * 2 && r < 0.72) {
+            applyAction(p.id, 'call');
+          } else if (r < 0.12) {
+            applyAction(p.id, 'raise');
+          } else {
+            applyAction(p.id, 'fold');
+          }
+        }, 700);
       }
     }
-    function sendAction(type) {
-      const isCheck = type === 'CALL' && latestState && latestState.currentBet === 0;
-      playActionSound(type, isCheck);
-      socket.emit('action', { type });
-    }
-    function sendRaise() {
-      const slider = document.getElementById('raiseSlider');
-      playActionSound('RAISE', false);
-      socket.emit('action', { type: 'RAISE', amount: slider ? Number(slider.value) : 0 });
+
+    function playerAction(type) {
+      if (state.turn !== 0) return;
+      applyAction(0, type);
     }
 
-    function openHostModal() {
-      if (!latestState || !latestState.isHost) return;
-      document.getElementById('setSb').value = latestState.sb;
-      document.getElementById('setBb').value = latestState.bb;
-      document.getElementById('setAnte').value = latestState.ante;
-      document.getElementById('setChips').value = latestState.startingChips;
-      document.getElementById('setRakePercent').value = latestState.rakePercent;
-      document.getElementById('setRakeCap').value = latestState.rakeCap;
-      document.getElementById('setNoFlopNoDrop').checked = latestState.noFlopNoDrop;
-      document.getElementById('setAutoStart').checked = latestState.autoStartNextHand;
-      renderHostModalContent(latestState);
-      document.getElementById('hostModal').style.display = 'flex';
-    }
+    function applyAction(id, type) {
+      clearInterval(state.timerId);
+      const p = state.players[id];
+      const toCall = Math.max(0, state.currentBet - p.bet);
 
-    function renderHostModalContent(state) {
-      document.getElementById('poolSummaryText').innerHTML =
-        `🏦 누적 레이크: <strong>${state.totalRakeCollected.toLocaleString()}</strong> (${state.handCount}핸드)`;
+      if (type === 'fold') {
+        p.folded = true;
+        p.lastAct = '폴드';
+        addLog(`${p.name} 폴드`);
+      } else if (type === 'call') {
+        const pay = Math.min(p.stack, toCall);
+        p.stack -= pay;
+        p.bet += pay;
+        state.pot += pay;
+        p.lastAct = pay === 0 ? '체크' : `콜 ${pay}`;
+        addLog(`${p.name} ${p.lastAct}`);
+      } else if (type === 'raise') {
+        const target = id === 0 ? Number(document.getElementById('raiseRange').value) : state.currentBet + BB * 2;
+        const needed = Math.max(toCall + BB, target - p.bet);
+        const pay = Math.min(p.stack, needed);
+        p.stack -= pay;
+        p.bet += pay;
+        state.pot += pay;
+        if (p.bet > state.currentBet) {
+          state.currentBet = p.bet;
+          state.actedThisRound = new Set([id]);
+        }
+        p.lastAct = `레이즈 ${p.bet}`;
+        addLog(`${p.name} 레이즈 (총 ${p.bet})`);
+      }
 
-      const pendingEl = document.getElementById('pendingList');
-      if (!state.pendingRequests || state.pendingRequests.length === 0) {
-        pendingEl.innerHTML = `<div style="font-size:13px; color:#94a3b8;">대기 중인 착석 요청이 없습니다.</div>`;
+      state.actedThisRound.add(id);
+
+      const alive = activePlayers();
+      if (alive.length === 1) {
+        awardPot([alive[0]], '상대 전원 폴드');
+        return;
+      }
+
+      const pending = alive.filter(pl => !state.actedThisRound.has(pl.id) || pl.bet < state.currentBet);
+      if (pending.length === 0) {
+        nextStreet();
       } else {
-        pendingEl.innerHTML = state.pendingRequests.map(r => `
-          <div class="row">
-            <span>${r.seatIdx + 1}번 ← <strong>${r.name}</strong></span>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <input type="number" id="reqChips_${r.socketId}_${r.seatIdx}" value="${r.chips}" style="width:105px;" />
-              <button class="btn-sm primary" onclick="approveReq('${r.socketId}', ${r.seatIdx})">승인</button>
-              <button class="btn-sm stop" onclick="socket.emit('hostRejectSeat', { socketId: '${r.socketId}', seatIdx: ${r.seatIdx} })">거절</button>
+        let next = (state.turn + 1) % 6;
+        while (state.players[next].folded) next = (next + 1) % 6;
+        state.turn = next;
+        render();
+        scheduleTurn();
+      }
+    }
+
+    function nextStreet() {
+      for (const p of state.players) p.bet = 0;
+      state.currentBet = 0;
+      state.actedThisRound = new Set();
+
+      if (state.street === 'preflop') {
+        state.street = 'flop';
+        state.board.push(state.deck.pop(), state.deck.pop(), state.deck.pop());
+        setStatus('플랍 오픈');
+      } else if (state.street === 'flop') {
+        state.street = 'turn';
+        state.board.push(state.deck.pop());
+        setStatus('턴 오픈');
+      } else if (state.street === 'turn') {
+        state.street = 'river';
+        state.board.push(state.deck.pop());
+        setStatus('리버 오픈');
+      } else {
+        showdown();
+        return;
+      }
+
+      let next = (state.dealer + 1) % 6;
+      while (state.players[next].folded) next = (next + 1) % 6;
+      state.turn = next;
+      addLog(`--- ${state.street.toUpperCase()} ---`);
+      render();
+      scheduleTurn();
+    }
+
+    // 간이 핸드 스코어(하이카드/페어/투페어/트립스/플러시/스트레이트 판정용)
+    function scoreCards(cards) {
+      const ranks = cards.map(c => c.r).sort((a,b) => b - a);
+      const counts = {};
+      for (const r of ranks) counts[r] = (counts[r] || 0) + 1;
+      const groups = Object.entries(counts).map(([r,c]) => ({r:Number(r),c})).sort((a,b)=> b.c - a.c || b.r - a.r);
+      const suitCounts = {};
+      for (const c of cards) suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1;
+      const flush = Object.values(suitCounts).some(v => v >= 5);
+
+      let cat = 1;
+      if (flush) cat = 6;
+      else if (groups[0].c === 4) cat = 8;
+      else if (groups[0].c === 3 && groups[1]?.c >= 2) cat = 7;
+      else if (groups[0].c === 3) cat = 4;
+      else if (groups[0].c === 2 && groups[1]?.c === 2) cat = 3;
+      else if (groups[0].c === 2) cat = 2;
+
+      return cat * 1e6 + groups[0].r * 1e4 + (groups[1]?.r || 0) * 100 + ranks[0];
+    }
+
+    function showdown() {
+      const alive = activePlayers();
+      let bestScore = -1;
+      let winners = [];
+      for (const p of alive) {
+        const sc = scoreCards([...p.cards, ...state.board]);
+        if (sc > bestScore) { bestScore = sc; winners = [p]; }
+        else if (sc === bestScore) winners.push(p);
+      }
+      awardPot(winners, '쇼다운');
+    }
+
+    function awardPot(winners, reason) {
+      const share = Math.floor(state.pot / winners.length);
+      winners.forEach(w => w.stack += share);
+      const names = winners.map(w => w.name).join(', ');
+      addLog(`승리: ${names} (+${share}) [${reason}]`);
+      setStatus(`${names} 팟 획득 (${share}) — 새 핸드를 눌러주세요`);
+      state.pot = 0;
+      state.turn = -1;
+      render(true);
+    }
+
+    function syncRaise() {
+      const r = document.getElementById('raiseRange');
+      const hero = state.players[0];
+      r.min = Math.min(hero.stack + hero.bet, Math.max(BB * 2, state.currentBet + BB));
+      r.max = hero.stack + hero.bet;
+      if (Number(r.value) < Number(r.min)) r.value = r.min;
+      document.getElementById('raiseLabel').textContent = r.value;
+    }
+
+    function render(revealAll = false) {
+      document.getElementById('potValue').textContent = state.pot.toLocaleString();
+      document.getElementById('board').innerHTML = state.board.map(c => renderCard(c, false, false)).join('');
+
+      const seatsEl = document.getElementById('seats');
+      seatsEl.innerHTML = state.players.map((p, i) => {
+        const isTurn = state.turn === i;
+        const showCards = i === 0 || revealAll;
+        return `
+          <div class="seat seat-${i} ${p.folded ? 'folded' : ''} ${isTurn ? 'active' : ''}">
+            ${p.bet > 0 ? `<div class="bet-chip">${p.bet}</div>` : ''}
+            <div class="seat-cards">
+              ${p.cards.map(c => renderCard(c, true, !showCards || p.folded)).join('')}
+            </div>
+            <div class="avatar-ring">
+              ${state.dealer === i ? `<div class="dealer-btn">D</div>` : ''}
+              <div class="seat-top">
+                <span>${p.name}</span>
+              </div>
+              <div class="seat-stack">${p.stack.toLocaleString()}</div>
+              <div class="seat-tag">${p.lastAct || '대기'}</div>
+              ${isTurn ? `<div class="timer-bar"><div class="timer-fill" id="timer-${p.id}" style="width:${state.timerPct}%"></div></div>` : ''}
             </div>
           </div>
-        `).join('');
-      }
-
-      const listEl = document.getElementById('hostPlayerList');
-      listEl.innerHTML = '';
-      state.seats.forEach((p, idx) => {
-        if (!p) return;
-        const div = document.createElement('div');
-        div.className = 'row';
-        div.innerHTML = `
-          <span>${idx + 1}번 ${p.name}</span>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input type="number" id="seatChips_${idx}" value="${p.chips}" style="width:105px;" />
-            <button class="btn-sm" onclick="applySeatChips(${idx})">적용</button>
-            <button class="btn-sm primary" onclick="socket.emit('hostRebuy', { seatIdx: ${idx} })">+리바이</button>
-            <button class="btn-sm" onclick="socket.emit('hostKick', ${idx})">비우기</button>
-          </div>
         `;
-        listEl.appendChild(div);
-      });
+      }).join('');
+
+      syncRaise();
+      const myTurn = state.turn === 0;
+      const toCall = Math.max(0, state.currentBet - state.players[0].bet);
+      document.getElementById('btnFold').disabled = !myTurn;
+      document.getElementById('btnCall').disabled = !myTurn;
+      document.getElementById('btnRaise').disabled = !myTurn || state.players[0].stack <= toCall;
+      document.getElementById('btnCall').textContent = toCall === 0 ? '체크' : `콜 ${toCall}`;
     }
 
-    function approveReq(socketId, seatIdx) {
-      const input = document.getElementById(`reqChips_${socketId}_${seatIdx}`);
-      socket.emit('hostApproveSeat', { socketId, seatIdx, chips: input ? Number(input.value) : undefined });
-    }
-
-    function applySeatChips(seatIdx) {
-      const input = document.getElementById(`seatChips_${seatIdx}`);
-      if (!input) return;
-      socket.emit('hostSetSeatChips', { seatIdx, chips: Number(input.value) });
-    }
-
-    function startActionBarLoop(state) {
-      if (actionBarInterval) clearInterval(actionBarInterval);
-      if (state.turnSeat === -1 || !state.turnDeadline) return;
-      const updateBar = () => {
-        const el = document.getElementById(`turnBar_${state.turnSeat}`);
-        if (!el) return;
-        const rem = Math.max(0, state.turnDeadline - Date.now());
-        const pct = Math.min(100, (rem / (state.turnDurationMs || 15000)) * 100);
-        el.style.width = `${pct.toFixed(1)}%`;
-        if (rem <= 0) clearInterval(actionBarInterval);
-      };
-      updateBar();
-      actionBarInterval = setInterval(updateBar, 100);
-    }
-
-    function closeHostModal() { document.getElementById('hostModal').style.display = 'none'; }
-
-    function saveHostSettings() {
-      socket.emit('hostUpdateSettings', {
-        sb: document.getElementById('setSb').value,
-        bb: document.getElementById('setBb').value,
-        ante: document.getElementById('setAnte').value,
-        startingChips: document.getElementById('setChips').value,
-        rakePercent: document.getElementById('setRakePercent').value,
-        rakeCap: document.getElementById('setRakeCap').value,
-        noFlopNoDrop: document.getElementById('setNoFlopNoDrop').checked,
-        autoStartNextHand: document.getElementById('setAutoStart').checked
-      });
-      closeHostModal();
-    }
+    startNewHand();
   </script>
 </body>
 </html>
