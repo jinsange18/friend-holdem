@@ -90,20 +90,26 @@ function getOrCreateRoom(roomId) {
     rooms[roomId] = {
       id: roomId,
       hostId: null,
-      startingChips: 10000,
-      sb: 50,
-      bb: 100,
-      seats: Array(10).fill(null), // 0~9번 좌석
-      spectators: {}, // socketId -> { id, name }
+      startingChips: 500000, // 100BB 기본 바이인
+      sb: 2000,
+      bb: 5000,
+      ante: 1000,            // BB 앤티
+      rakePercent: 5,        // 5% 레이크
+      rakeCap: 35000,        // Max Cap 35,000
+      noFlopNoDrop: true,    // 프리플랍 종료 시 레이크 면제
+      totalRakeCollected: 0,
+      handCount: 0,
+      seats: Array(10).fill(null),
+      spectators: {},
       deck: [],
       communityCards: [],
       pot: 0,
-      stage: 'WAITING', // WAITING, PREFLOP, FLOP, TURN, RIVER, SHOWDOWN
+      stage: 'WAITING',
       dealerSeat: -1,
       turnSeat: -1,
       currentBet: 0,
-      minRaise: 100,
-      logs: ['방이 생성되었습니다. 자리에 앉거나 관전으로 대기하세요.']
+      minRaise: 5000,
+      logs: ['방이 생성되었습니다. (2,000/5,000 Ante 1,000 · Rake 5% Cap 35,000)']
     };
   }
   return rooms[roomId];
@@ -111,18 +117,35 @@ function getOrCreateRoom(roomId) {
 
 function addLog(room, msg) {
   room.logs.unshift(msg);
-  if (room.logs.length > 30) room.logs.pop();
+  if (room.logs.length > 40) room.logs.pop();
 }
 
-function getActiveSeats(room, includeFolded = false) {
-  const res = [];
-  for (let i = 0; i < 10; i++) {
-    const p = room.seats[i];
-    if (p && p.inHand && (includeFolded || (!p.folded && !p.allIn))) {
-      res.push(i);
-    }
+function calculateRake(room, potAmount, sawFlop) {
+  if (potAmount <= 0) {
+    return { distributablePot: 0, rakeAmount: 0 };
   }
-  return res;
+  if (room.noFlopNoDrop && !sawFlop) {
+    addLog(room, `🛡️ No Flop No Drop (프리플랍 종료 레이크 면제)`);
+    return { distributablePot: potAmount, rakeAmount: 0 };
+  }
+
+  const pct = Math.max(0, Number(room.rakePercent) || 0);
+  const cap = Math.max(0, Number(room.rakeCap) || 0);
+
+  const rawRake = Math.floor(potAmount * (pct / 100));
+  const rakeAmount = cap > 0 ? Math.min(cap, rawRake) : rawRake;
+  const distributablePot = Math.max(0, potAmount - rakeAmount);
+
+  room.totalRakeCollected += rakeAmount;
+
+  if (rakeAmount > 0) {
+    addLog(
+      room,
+      `🏦 레이크 ${rakeAmount.toLocaleString()} 차감 (누적 레이크: ${room.totalRakeCollected.toLocaleString()})`
+    );
+  }
+
+  return { distributablePot, rakeAmount };
 }
 
 function getNextOccupiedSeat(room, fromSeat, filterFn) {
@@ -147,6 +170,7 @@ function startHand(room) {
     return;
   }
 
+  room.handCount += 1;
   room.deck = createDeck();
   room.communityCards = [];
   room.pot = 0;
@@ -154,7 +178,6 @@ function startHand(room) {
   room.currentBet = room.bb;
   room.minRaise = room.bb;
 
-  // 플레이어 상태 초기화
   for (let i = 0; i < 10; i++) {
     const p = room.seats[i];
     if (p && p.chips > 0) {
@@ -169,15 +192,14 @@ function startHand(room) {
     } else if (p) {
       p.inHand = false;
       p.hand = [];
+      p.handRank = '';
     }
   }
 
-  // 딜러 버튼 이동
   room.dealerSeat = getNextOccupiedSeat(room, room.dealerSeat, p => p.inHand);
-  
+
   let sbSeat, bbSeat;
   if (readySeats.length === 2) {
-    // 헤즈업 룰: 딜러가 SB
     sbSeat = room.dealerSeat;
     bbSeat = getNextOccupiedSeat(room, sbSeat, p => p.inHand);
   } else {
@@ -185,12 +207,31 @@ function startHand(room) {
     bbSeat = getNextOccupiedSeat(room, sbSeat, p => p.inHand);
   }
 
+  // BB 앤티 선납 (데드 머니로 팟에 직행, 현재 베팅액에는 미포함)
+  if (room.ante > 0) {
+    postAnte(room, bbSeat, room.ante);
+  }
+
   postBlind(room, sbSeat, room.sb, 'SB');
   postBlind(room, bbSeat, room.bb, 'BB');
 
   room.turnSeat = getNextOccupiedSeat(room, bbSeat, p => p.inHand && !p.allIn);
-  addLog(room, `🃏 새 핸드 시작! (딜러: ${room.seats[room.dealerSeat].name}, 블라인드 ${room.sb}/${room.bb})`);
+  addLog(
+    room,
+    `🃏 핸드 #${room.handCount} 시작 (딜러: ${room.seats[room.dealerSeat].name} · ${room.sb.toLocaleString()}/${room.bb.toLocaleString()} Ante ${room.ante.toLocaleString()})`
+  );
   broadcastRoom(room);
+}
+
+function postAnte(room, seatIdx, amount) {
+  const p = room.seats[seatIdx];
+  const actual = Math.min(p.chips, amount);
+  if (actual <= 0) return;
+  p.chips -= actual;
+  p.totalContribution += actual;
+  room.pot += actual;
+  if (p.chips === 0) p.allIn = true;
+  addLog(room, `${p.name} [BB Ante] ${actual.toLocaleString()} 지불`);
 }
 
 function postBlind(room, seatIdx, amount, label) {
@@ -210,11 +251,12 @@ function advanceStageOrTurn(room) {
     if (room.seats[i] && room.seats[i].inHand && !room.seats[i].folded) alive.push(i);
   }
 
-  // 1명만 남았을 경우 즉시 승리
   if (alive.length === 1) {
     const winner = room.seats[alive[0]];
-    winner.chips += room.pot;
-    addLog(room, `🏆 ${winner.name} 단독 승리! (+${room.pot.toLocaleString()})`);
+    const sawFlop = room.communityCards.length >= 3;
+    const { distributablePot } = calculateRake(room, room.pot, sawFlop);
+    winner.chips += distributablePot;
+    addLog(room, `🏆 ${winner.name} 단독 승리! (+${distributablePot.toLocaleString()})`);
     room.pot = 0;
     room.stage = 'SHOWDOWN';
     room.turnSeat = -1;
@@ -222,12 +264,10 @@ function advanceStageOrTurn(room) {
     return;
   }
 
-  // 액션 가능한 인원 체크
   const canAct = alive.filter(idx => !room.seats[idx].allIn);
   const allMatched = canAct.every(idx => room.seats[idx].acted && room.seats[idx].bet === room.currentBet);
 
   if (canAct.length <= 1 && allMatched) {
-    // 남은 인원이 모두 올인 상태면 리버까지 자동 오픈 후 쇼다운
     while (room.communityCards.length < 5) {
       room.communityCards.push(room.deck.pop());
     }
@@ -236,7 +276,6 @@ function advanceStageOrTurn(room) {
   }
 
   if (allMatched) {
-    // 다음 스트리트로 이동
     for (const idx of alive) {
       room.seats[idx].bet = 0;
       room.seats[idx].acted = false;
@@ -266,7 +305,6 @@ function advanceStageOrTurn(room) {
     return;
   }
 
-  // 다음 플레이어 턴으로 이동
   room.turnSeat = getNextOccupiedSeat(room, room.turnSeat, p => p.inHand && !p.folded && !p.allIn);
   broadcastRoom(room);
 }
@@ -285,22 +323,29 @@ function resolveShowdown(room) {
     }
   }
 
-  // 사이드 팟 포함 정산 로직
-  let remainingPot = room.pot;
+  const sawFlop = room.communityCards.length >= 3;
+  const { distributablePot } = calculateRake(room, room.pot, sawFlop);
+  let remainingPot = distributablePot;
   const contributors = room.seats.filter(p => p && p.totalContribution > 0);
-  
+  const totalContribSum = contributors.reduce((sum, p) => sum + p.totalContribution, 0);
+
   while (remainingPot > 0 && contenders.length > 0) {
     const activeContenders = contenders.filter(c => c.player.totalContribution > 0);
     if (activeContenders.length === 0) break;
 
     const minContrib = Math.min(...activeContenders.map(c => c.player.totalContribution));
-    let sidePot = 0;
+    let rawSlice = 0;
     for (const p of contributors) {
       const take = Math.min(p.totalContribution, minContrib);
       p.totalContribution -= take;
-      sidePot += take;
-      remainingPot -= take;
+      rawSlice += take;
     }
+
+    const sidePot = totalContribSum > 0
+      ? Math.min(remainingPot, Math.floor(distributablePot * (rawSlice / totalContribSum)))
+      : remainingPot;
+
+    remainingPot = Math.max(0, remainingPot - sidePot);
 
     const bestScore = Math.max(...activeContenders.map(c => c.score));
     const winners = activeContenders.filter(c => c.score === bestScore);
@@ -314,12 +359,18 @@ function resolveShowdown(room) {
     });
   }
 
+  if (remainingPot > 0 && contenders.length > 0) {
+    const bestScore = Math.max(...contenders.map(c => c.score));
+    const winners = contenders.filter(c => c.score === bestScore);
+    winners[0].player.chips += remainingPot;
+    addLog(room, `➕ 잔여 팟 ${remainingPot.toLocaleString()} → ${winners[0].player.name}`);
+  }
+
   room.pot = 0;
   broadcastRoom(room);
 }
 
 function broadcastRoom(room) {
-  // 각 소켓별로 본인 패만 보이고 다른 사람 패는 숨겨서 전송 (쇼다운 제외)
   const allSockets = [...Object.keys(room.spectators), ...room.seats.filter(Boolean).map(p => p.id)];
   const uniqueSockets = [...new Set(allSockets)];
 
@@ -348,6 +399,12 @@ function broadcastRoom(room) {
       startingChips: room.startingChips,
       sb: room.sb,
       bb: room.bb,
+      ante: room.ante,
+      rakePercent: room.rakePercent,
+      rakeCap: room.rakeCap,
+      noFlopNoDrop: room.noFlopNoDrop,
+      totalRakeCollected: room.totalRakeCollected,
+      handCount: room.handCount,
       seats: sanitizedSeats,
       spectatorCount: Object.keys(room.spectators).length,
       spectators: Object.values(room.spectators),
@@ -375,7 +432,6 @@ io.on('connection', (socket) => {
     const room = getOrCreateRoom(cleanRoom);
     socket.join(cleanRoom);
 
-    // 첫 입장자를 방장(Host)으로 지정
     if (!room.hostId) {
       room.hostId = socket.id;
       addLog(room, `👑 ${cleanName}님이 방장으로 입장했습니다.`);
@@ -383,18 +439,15 @@ io.on('connection', (socket) => {
       addLog(room, `👋 ${cleanName}님이 입장했습니다 (관전 대기중).`);
     }
 
-    // 기본적으로 관전자로 입장 (원하는 좌석 클릭 시 착석, 방장은 관전 유지 가능)
     room.spectators[socket.id] = { id: socket.id, name: cleanName };
     broadcastRoom(room);
   });
 
-  // 빈 좌석 착석
   socket.on('sitDown', (seatIdx) => {
     const room = rooms[currentRoomId];
     if (!room || seatIdx < 0 || seatIdx > 9) return;
-    if (room.seats[seatIdx]) return; // 이미 누가 앉음
+    if (room.seats[seatIdx]) return;
 
-    // 기존에 다른 자리에 앉아있다면 이동 불가(진행 중)
     const alreadySeated = room.seats.findIndex(p => p && p.id === socket.id);
     if (alreadySeated !== -1) return;
 
@@ -415,11 +468,10 @@ io.on('connection', (socket) => {
       hand: [],
       handRank: ''
     };
-    addLog(room, `🪑 ${name}님이 ${seatIdx + 1}번 좌석에 앉았습니다.`);
+    addLog(room, `🪑 ${name}님이 ${seatIdx + 1}번 좌석에 앉았습니다. (${room.startingChips.toLocaleString()})`);
     broadcastRoom(room);
   });
 
-  // 자리 일어나기 (관전 모드로 전환)
   socket.on('standUp', () => {
     const room = rooms[currentRoomId];
     if (!room) return;
@@ -438,7 +490,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // 플레이어 베팅 액션
   socket.on('action', ({ type, amount }) => {
     const room = rooms[currentRoomId];
     if (!room || room.turnSeat === -1) return;
@@ -469,7 +520,6 @@ io.on('connection', (socket) => {
       if (raiseDiff > 0) {
         room.minRaise = Math.max(room.minRaise, raiseDiff);
         room.currentBet = finalBet;
-        // 레이즈 발생 시 다른 플레이어들 다시 액션 필요
         room.seats.forEach((other, idx) => {
           if (other && idx !== room.turnSeat && other.inHand && !other.folded && !other.allIn) {
             other.acted = false;
@@ -496,13 +546,31 @@ io.on('connection', (socket) => {
     startHand(room);
   });
 
-  socket.on('hostUpdateSettings', ({ sb, bb, startingChips }) => {
+  socket.on('hostUpdateSettings', ({ sb, bb, ante, startingChips, rakePercent, rakeCap, noFlopNoDrop }) => {
     const room = rooms[currentRoomId];
     if (!room || room.hostId !== socket.id) return;
-    if (sb) room.sb = Number(sb);
-    if (bb) room.bb = Number(bb);
-    if (startingChips) room.startingChips = Number(startingChips);
-    addLog(room, `⚙️ 방장이 설정 변경: 블라인드 ${room.sb}/${room.bb}, 기본 칩 ${room.startingChips.toLocaleString()}`);
+
+    if (sb !== undefined && Number(sb) > 0) room.sb = Number(sb);
+    if (bb !== undefined && Number(bb) > 0) room.bb = Number(bb);
+    if (ante !== undefined) room.ante = Math.max(0, Number(ante) || 0);
+    if (startingChips !== undefined && Number(startingChips) > 0) room.startingChips = Number(startingChips);
+    if (rakePercent !== undefined) room.rakePercent = Math.max(0, Math.min(50, Number(rakePercent) || 0));
+    if (rakeCap !== undefined) room.rakeCap = Math.max(0, Number(rakeCap) || 0);
+    if (noFlopNoDrop !== undefined) room.noFlopNoDrop = Boolean(noFlopNoDrop);
+
+    addLog(
+      room,
+      `⚙️ 설정 변경: ${room.sb.toLocaleString()}/${room.bb.toLocaleString()} Ante ${room.ante.toLocaleString()}, 레이크 ${room.rakePercent}% (Cap ${room.rakeCap.toLocaleString()})`
+    );
+    broadcastRoom(room);
+  });
+
+  socket.on('hostResetRakeStats', () => {
+    const room = rooms[currentRoomId];
+    if (!room || room.hostId !== socket.id) return;
+    room.totalRakeCollected = 0;
+    room.handCount = 0;
+    addLog(room, `🔄 누적 레이크 및 핸드 카운트가 초기화되었습니다.`);
     broadcastRoom(room);
   });
 
@@ -513,7 +581,7 @@ io.on('connection', (socket) => {
     if (!p) return;
     const addAmt = Number(amount) || room.startingChips;
     p.chips += addAmt;
-    addLog(room, `💰 방장이 ${p.name}에게 칩 ${addAmt.toLocaleString()} 리바이 지급`);
+    addLog(room, `💰 방장이 ${p.name}에게 ${addAmt.toLocaleString()} 리바이 지급`);
     broadcastRoom(room);
   });
 
@@ -540,7 +608,6 @@ io.on('connection', (socket) => {
       room.seats[seatIdx] = null;
     }
 
-    // 방장이 나갔을 경우 다음 사람에게 방장 위임
     if (room.hostId === socket.id) {
       const nextSeated = room.seats.find(Boolean);
       const nextSpec = Object.values(room.spectators)[0];
