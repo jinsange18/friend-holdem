@@ -1643,8 +1643,7 @@
     function copyInviteLink() {
       if (!latestState) return;
       const url = `${window.location.origin}/?room=${encodeURIComponent(latestState.id)}`;
-      navigator.clipboard.writeText(url).then(() => alert('초대 링크가 복사되었습니다:
-' + url));
+      navigator.clipboard.writeText(url).then(() => alert('초대 링크가 복사되었습니다:\n' + url));
     }
 
     function renderCard(c, hole = false, opts = {}) {
