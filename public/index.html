@@ -272,7 +272,8 @@
       if (!latestState) return;
       const url = `${window.location.origin}/?room=${encodeURIComponent(latestState.id)}`;
       navigator.clipboard.writeText(url).then(() => {
-        alert('초대 링크가 복사되었습니다! 친구들에게 공유하세요:\n' + url);
+        alert('초대 링크가 복사되었습니다! 친구들에게 공유하세요:
+' + url);
       });
     }
 
