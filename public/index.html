@@ -209,7 +209,6 @@
         inset 0 0 65px rgba(0, 0, 0, 0.65),
         0 24px 55px rgba(0, 0, 0, 0.8);
     }
-    /* 테이블 안쪽 포커나우 스타일 베팅 라인 */
     .table-felt::before {
       content: "";
       position: absolute;
@@ -230,6 +229,50 @@
       pointer-events: none;
       text-transform: uppercase;
       white-space: nowrap;
+    }
+
+    .host-preview-board {
+      display: none;
+      margin-top: 4px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(16, 18, 21, 0.78);
+      border: 1px dashed rgba(245, 185, 66, 0.55);
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .host-preview-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--pn-gold);
+      letter-spacing: 0.4px;
+      width: 100%;
+      text-align: center;
+    }
+    .card.preview-card {
+      width: 40px;
+      height: 56px;
+      font-size: 18px;
+      line-height: 1.0;
+      border-radius: 6px;
+      opacity: 0.88;
+      border: 1px dashed rgba(245, 185, 66, 0.7);
+      position: relative;
+    }
+    .preview-slot-tag {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: var(--pn-gold);
+      border: 1px solid rgba(245, 185, 66, 0.5);
+      font-size: 8px;
+      font-weight: 900;
+      padding: 0 4px;
+      border-radius: 3px;
     }
 
     .center-board {
@@ -331,14 +374,80 @@
       background: #2563eb; color: #fff; font-size: 9px; font-weight: 900;
       padding: 1px 6px; border-radius: 4px; white-space: nowrap;
     }
-    .reveal-controls { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+
+    /* 올폴드 승리 시 내 카드 쇼다운 선택 바 (포커나우 스타일) */
+    .reveal-controls {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
     .reveal-mini-btn {
-      padding: 2px 6px; border-radius: 5px; border: 1px solid var(--pn-border);
-      background: var(--pn-bg); color: var(--pn-text); font-size: 10px; font-weight: 700; cursor: pointer;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--pn-border);
+      background: var(--pn-bg);
+      color: var(--pn-text);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .reveal-mini-btn:hover {
+      border-color: var(--pn-gold);
+      color: #fde68a;
     }
     .reveal-mini-btn.active {
-      border-color: var(--pn-gold); background: rgba(245, 185, 66, 0.2); color: #fde68a;
+      border-color: var(--pn-gold);
+      background: rgba(245, 185, 66, 0.22);
+      color: #fde68a;
+      box-shadow: 0 0 8px rgba(245, 185, 66, 0.35);
     }
+
+    /* 하단 액션 패널에 띄우는 포커나우 SHOW CARDS 바 */
+    .showdown-reveal-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--pn-bg);
+      border: 1px solid rgba(245, 185, 66, 0.45);
+      padding: 10px 14px;
+      border-radius: 10px;
+    }
+    .showdown-reveal-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--pn-gold);
+    }
+    .showdown-reveal-btns {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .show-card-opt-btn {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--pn-border);
+      background: var(--pn-surface-2);
+      color: var(--pn-text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .show-card-opt-btn:hover {
+      border-color: var(--pn-gold);
+      background: #282e38;
+    }
+    .show-card-opt-btn.active {
+      border-color: var(--pn-gold);
+      background: rgba(245, 185, 66, 0.2);
+      color: #fde68a;
+    }
+
     .rabbit-btn {
       background: var(--pn-surface);
       color: #93c5fd;
@@ -355,7 +464,7 @@
     /* 포커나우 스타일 좌석 네임플레이트 */
     .seat {
       position: absolute;
-      width: 152px;
+      width: 156px;
       transform: translate(-50%, -50%);
       background: transparent;
       border: none;
@@ -756,6 +865,7 @@
         <div class="community-cards" id="communityCards"></div>
         <button type="button" class="rabbit-btn" id="rabbitHuntBtn" style="display:none;" onclick="triggerRabbitHunt()">🐇 래빗헌팅 (남은 보드 보기)</button>
         <div id="stageText" style="font-size:12px; letter-spacing:1.2px; color:rgba(255,255,255,0.65); font-weight:800;">WAITING</div>
+        <div class="host-preview-board" id="hostPreviewBoard"></div>
       </div>
     </div>
   </main>
@@ -962,13 +1072,11 @@
     }
 
     function playTurnAlertSound() {
-      // 포커나우 턴 알림 특유의 간결한 2음 딩-동 차임
       playTone(987.77, 0.14, 'sine', 0.04, true);
       setTimeout(() => playTone(1318.51, 0.22, 'sine', 0.038, true), 95);
     }
 
     function playWinChimeSound() {
-      // 간결하고 깔끔한 팟 획득 3음
       const notes = [659.25, 880.0, 1174.66];
       notes.forEach((n, i) => {
         setTimeout(() => playTone(n, 0.24, 'sine', 0.028, true), i * 65);
@@ -1040,6 +1148,18 @@
       socket.emit('rabbitHunt');
     }
 
+    /* 올폴드 승리 시 내 카드 쇼다운 선택 가능 여부 판별 */
+    function canShowMyCardsOnAllFold(state, mySeatIdx) {
+      if (!state || mySeatIdx === -1) return false;
+      const me = state.seats[mySeatIdx];
+      if (!me || !me.inHand || me.folded) return false;
+      if (!me.hand || me.hand.length === 0 || me.hand[0].hidden) return false;
+      if (state.stage !== 'SHOWDOWN') return false;
+      if (state.allFoldWin) return true;
+      const activeCount = state.seats.filter(p => p && p.inHand && !p.folded).length;
+      return activeCount === 1;
+    }
+
     function startCountdownLoop(nextHandAt, stage) {
       if (timerInterval) clearInterval(timerInterval);
       const badge = document.getElementById('showdownTimer');
@@ -1063,6 +1183,24 @@
       document.getElementById('blindInfo').textContent = `${state.sb.toLocaleString()}/${state.bb.toLocaleString()} (Ante ${state.ante.toLocaleString()})`;
       document.getElementById('potDisplay').textContent = `POT: ${state.pot.toLocaleString()}`;
       document.getElementById('stageText').textContent = state.stage;
+      const previewEl = document.getElementById('hostPreviewBoard');
+      if (previewEl) {
+        if (state.isHost && Array.isArray(state.upcomingBoard) && state.upcomingBoard.length > 0) {
+          previewEl.style.display = 'flex';
+          previewEl.innerHTML =
+            `<div class="host-preview-label">👑 관리자 미리보기 (예정 보드)</div>` +
+            state.upcomingBoard.map(c => `
+              <div class="card preview-card suit-${c.suit}">
+                <span class="preview-slot-tag">${c.slot || ''}</span>
+                <div>${formatRank(c.rank)}</div>
+                <div style="font-size:19px; line-height:1;">${SUIT_ICON[c.suit]}</div>
+              </div>
+            `).join('');
+        } else {
+          previewEl.style.display = 'none';
+          previewEl.innerHTML = '';
+        }
+      }
       const rabbitBtn = document.getElementById('rabbitHuntBtn');
       if (rabbitBtn) {
         rabbitBtn.style.display = state.canRabbitHunt ? 'inline-block' : 'none';
@@ -1096,6 +1234,8 @@
       }
 
       const mySeatIdx = state.seats.findIndex(p => p && p.id === state.myId);
+      const canShowAllFold = canShowMyCardsOnAllFold(state, mySeatIdx);
+
       const standBtn = document.getElementById('standBtn');
       standBtn.style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
       if (mySeatIdx !== -1) {
@@ -1177,6 +1317,10 @@
           }
         } else {
           const isTurn = state.turnSeat === realSeatIdx;
+          const isMe = (realSeatIdx === mySeatIdx);
+          const isMyAllFoldWinner = isMe && canShowAllFold;
+          const revList = p.revealedIndices || [];
+
           seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''}`;
           seatDiv.innerHTML = `
             ${p.bet > 0 ? `<div class="seat-bet-chip" style="margin-top:0; margin-bottom:4px;">${p.bet.toLocaleString()}</div>` : ''}
@@ -1184,17 +1328,15 @@
               <div style="position:relative; display:inline-flex; justify-content:center;">
                 ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
                 <div class="seat-cards" style="margin-top:0;">${(() => {
-                  const isMe = (realSeatIdx === mySeatIdx);
-                  const revList = p.revealedIndices || [];
                   const cardsToRender = (p.hand && p.hand.length > 0)
                     ? p.hand
                     : (p.inHand && p.folded ? [{ hidden: true }, { hidden: true }] : []);
                   return cardsToRender.map((c, cIdx) => {
-                    const canRevealAllFold = isMe && state.stage === 'SHOWDOWN' && state.allFoldWin && p.inHand && !p.folded && !c.hidden;
+                    const clickable = isMyAllFoldWinner && !c.hidden;
                     return renderCard(c, true, {
-                      clickable: canRevealAllFold,
+                      clickable,
                       cardIdx: cIdx,
-                      isShown: canRevealAllFold && revList.includes(cIdx)
+                      isShown: (isMyAllFoldWinner && revList.includes(cIdx)) || Boolean(c.revealed)
                     });
                   }).join('');
                 })()}</div>
@@ -1206,12 +1348,9 @@
               <div class="seat-chips">${p.chips.toLocaleString()}</div>
               ${p.away ? '<div class="away-tag">💤 부재중</div>' : ''}
               ${(() => {
-                const isMe = (realSeatIdx === mySeatIdx);
-                const isAllFoldWinner = isMe && state.stage === 'SHOWDOWN' && state.allFoldWin && p.inHand && !p.folded;
-                if (!isAllFoldWinner || !p.hand || p.hand.length === 0 || p.hand[0].hidden) return '';
-                const rev = p.revealedIndices || [];
-                const show0 = rev.includes(0);
-                const show1 = rev.includes(1);
+                if (!isMyAllFoldWinner) return '';
+                const show0 = revList.includes(0);
+                const show1 = revList.includes(1);
                 const showAll = show0 && show1;
                 return `<div class="reveal-controls">
                   <button type="button" class="reveal-mini-btn ${show0 ? 'active' : ''}" onclick="toggleMyCard(0)">1번 ${show0 ? '숨김' : '오픈'}</button>
@@ -1318,6 +1457,35 @@
       }
 
       const me = state.seats[mySeatIdx];
+
+      /* 올폴드 승리 시 하단 액션 패널에도 포커나우 SHOW CARDS 선택 버튼 표시 */
+      if (canShowMyCardsOnAllFold(state, mySeatIdx)) {
+        const rev = me.revealedIndices || [];
+        const show0 = rev.includes(0);
+        const show1 = rev.includes(1);
+        const showAll = show0 && show1;
+        const c0 = me.hand[0] ? `${formatRank(me.hand[0].rank)}${SUIT_ICON[me.hand[0].suit]}` : '1번';
+        const c1 = me.hand[1] ? `${formatRank(me.hand[1].rank)}${SUIT_ICON[me.hand[1].suit]}` : '2번';
+
+        panel.innerHTML = `
+          <div class="showdown-reveal-panel">
+            <div class="showdown-reveal-title">🃏 올폴드 승리 · 오픈할 카드 선택 (또는 내 카드 직접 클릭)</div>
+            <div class="showdown-reveal-btns">
+              <button type="button" class="show-card-opt-btn ${show0 ? 'active' : ''}" onclick="toggleMyCard(0)">
+                ${show0 ? '✓ ' : ''}1번 오픈 (${c0})
+              </button>
+              <button type="button" class="show-card-opt-btn ${show1 ? 'active' : ''}" onclick="toggleMyCard(1)">
+                ${show1 ? '✓ ' : ''}2번 오픈 (${c1})
+              </button>
+              <button type="button" class="show-card-opt-btn ${showAll ? 'active' : ''}" onclick="toggleMyCard('ALL')">
+                ${showAll ? '✓ 전부 숨기기' : '모두 오픈'}
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const isMyTurn = state.turnSeat === mySeatIdx;
       const inActiveHand = me && me.inHand && !me.folded && !me.allIn && !me.away &&
         state.stage !== 'WAITING' && state.stage !== 'SHOWDOWN';
@@ -1415,7 +1583,6 @@
         playNoiseBurst(0.06, 1300, 0.14, 1.5, false);
       } else if (type === 'CALL') {
         if (isCheck) {
-          // 포커나우 체크: 테이블 톡-톡 더블 탭
           playNoiseBurst(0.025, 820, 0.16, 2.4, false);
           setTimeout(() => playNoiseBurst(0.025, 780, 0.14, 2.4, false), 65);
         } else {
