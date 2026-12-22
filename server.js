@@ -442,12 +442,13 @@ function broadcastRoom(room) {
     const isHost = room.hostSocketId === sockId;
     const sanitizedSeats = room.seats.map(p => {
       if (!p) return null;
-      const revIdx = Array.isArray(p.revealedIndices) ? p.revealedIndices : [];
+      const canRevealAllFold = (room.stage === 'SHOWDOWN' && room.allFoldWin && p.inHand && !p.folded);
+      const revIdx = canRevealAllFold && Array.isArray(p.revealedIndices) ? p.revealedIndices : [];
       const showAllCards = (p.id === sockId) || isHost || (room.stage === 'SHOWDOWN' && !room.allFoldWin && p.inHand && !p.folded);
       let handView = [];
       if (showAllCards) {
         handView = p.hand;
-      } else if (Array.isArray(p.hand) && p.hand.length > 0) {
+      } else if (canRevealAllFold && Array.isArray(p.hand) && p.hand.length > 0) {
         handView = p.hand.map((c, idx) => (revIdx.includes(idx) ? { ...c, revealed: true } : { hidden: true }));
       } else if (p.inHand && !p.folded) {
         handView = [{ hidden: true }, { hidden: true }];
@@ -791,10 +792,11 @@ io.on('connection', (socket) => {
     if (!currentRoomId) return;
     const room = rooms[currentRoomId];
     if (!room) return;
+    if (!(room.stage === 'SHOWDOWN' && room.allFoldWin)) return;
     const seatIdx = room.seats.findIndex(p => p && p.id === socket.id);
     if (seatIdx === -1) return;
     const p = room.seats[seatIdx];
-    if (!Array.isArray(p.hand) || p.hand.length === 0) return;
+    if (!Array.isArray(p.hand) || p.hand.length === 0 || p.folded || !p.inHand) return;
 
     if (!Array.isArray(p.revealedIndices)) p.revealedIndices = [];
     if (cardIdx === 'ALL') {
