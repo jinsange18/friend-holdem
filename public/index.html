@@ -10,35 +10,41 @@
     body { background: #0b131e; color: #f1f5f9; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
 
     #joinScreen {
-      position: fixed; inset: 0; background: rgba(11, 19, 30, 0.96); z-index: 100;
+      position: fixed; inset: 0; background: rgba(11, 19, 30, 0.97); z-index: 100;
       display: flex; align-items: center; justify-content: center; padding: 24px;
     }
     .join-box {
-      background: #162232; border: 1px solid #2b3c54; border-radius: 20px;
-      padding: 32px; width: 100%; max-width: 440px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.55);
+      background: #162232; border: 1px solid #2b3c54; border-radius: 22px;
+      padding: 34px; width: 100%; max-width: 450px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.6);
     }
-    .join-box h1 { font-size: 28px; margin-bottom: 8px; color: #38bdf8; }
-    .join-box p { font-size: 15px; color: #94a3b8; margin-bottom: 22px; line-height: 1.5; }
+    .join-box h1 { font-size: 30px; margin-bottom: 8px; color: #38bdf8; }
+    .join-box p { font-size: 15px; color: #94a3b8; margin-bottom: 20px; line-height: 1.5; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .mode-btn {
+      padding: 12px; border-radius: 12px; border: 1.5px solid #334155;
+      background: #0f172a; color: #94a3b8; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .mode-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.16); color: #fff; }
     .join-box input {
-      width: 100%; padding: 14px 16px; margin-bottom: 14px; border-radius: 12px;
+      width: 100%; padding: 14px 16px; margin-bottom: 12px; border-radius: 12px;
       border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 17px;
     }
-    .join-box button {
-      width: 100%; padding: 15px; border: none; border-radius: 12px;
-      background: #0284c7; color: #fff; font-weight: 800; font-size: 18px; cursor: pointer;
+    .join-box button.submit-btn {
+      width: 100%; padding: 16px; border: none; border-radius: 12px;
+      background: #0284c7; color: #fff; font-weight: 900; font-size: 18px; cursor: pointer;
     }
 
     header {
-      height: 64px; background: #111b29; border-bottom: 1px solid #1e293b;
-      display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; gap: 10px;
+      height: 66px; background: #111b29; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px; gap: 10px;
     }
     .header-meta { display: flex; align-items: center; gap: 10px; overflow-x: auto; white-space: nowrap; }
-    .badge { background: #1e293b; padding: 6px 12px; border-radius: 999px; color: #38bdf8; font-weight: 700; font-size: 13px; }
-    .rake-badge { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.55); padding: 6px 12px; border-radius: 999px; color: #fde68a; font-weight: 800; font-size: 13px; }
+    .badge { background: #1e293b; padding: 6px 13px; border-radius: 999px; color: #38bdf8; font-weight: 800; font-size: 14px; }
+    .rake-badge { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.6); padding: 6px 13px; border-radius: 999px; color: #fde68a; font-weight: 900; font-size: 14px; }
     .top-btns { display: flex; gap: 8px; flex-shrink: 0; }
     .btn-sm {
-      padding: 8px 13px; border-radius: 10px; border: 1px solid #334155;
-      background: #1e293b; color: #e2e8f0; font-size: 13px; font-weight: 700; cursor: pointer;
+      padding: 9px 14px; border-radius: 10px; border: 1px solid #334155;
+      background: #1e293b; color: #e2e8f0; font-size: 13px; font-weight: 800; cursor: pointer;
     }
     .btn-sm.primary { background: #059669; border-color: #10b981; color: #fff; }
     .btn-sm.pause { background: #7c3aed; border-color: #a78bfa; color: #fff; }
@@ -47,104 +53,129 @@
 
     main { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 14px; }
     .table-felt {
-      position: relative; width: 100%; max-width: 1180px; height: 84%; max-height: 620px;
+      position: relative; width: 100%; max-width: 1240px; height: 88%; max-height: 660px;
       background: radial-gradient(ellipse at center, #166534 0%, #064e3b 75%, #022c22 100%);
-      border: 14px solid #3f2e21; border-radius: 260px;
-      box-shadow: inset 0 0 50px rgba(0,0,0,0.65), 0 18px 40px rgba(0,0,0,0.75);
+      border: 14px solid #3f2e21; border-radius: 280px;
+      box-shadow: inset 0 0 55px rgba(0,0,0,0.7), 0 18px 40px rgba(0,0,0,0.75);
     }
 
     .center-board {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5;
     }
     .pot-display {
-      background: rgba(0,0,0,0.65); padding: 7px 20px; border-radius: 999px;
-      font-weight: 800; font-size: 19px; color: #fde047; border: 1px solid rgba(253,224,71,0.35);
+      background: rgba(0,0,0,0.72); padding: 8px 24px; border-radius: 999px;
+      font-weight: 900; font-size: 22px; color: #fde047; border: 1.5px solid rgba(253,224,71,0.45);
     }
-    .rake-hint { font-size: 12px; color: #e2e8f0; background: rgba(15,23,42,0.75); padding: 3px 12px; border-radius: 999px; }
-    .community-cards { display: flex; gap: 8px; min-height: 82px; align-items: center; }
+    .showdown-timer {
+      background: rgba(234, 179, 8, 0.22); border: 1px solid #facc15; color: #fef08a;
+      padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; display: none;
+    }
+    .community-cards { display: flex; gap: 10px; min-height: 108px; align-items: center; }
 
+    /* 4컬러 카드 스타일 */
     .card {
-      width: 58px; height: 82px; background: #fff; border-radius: 8px; color: #0f172a;
+      width: 76px; height: 108px; background: #ffffff; border-radius: 11px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); user-select: none;
+      font-weight: 900; font-size: 26px; box-shadow: 0 6px 14px rgba(0,0,0,0.55); user-select: none;
+      border: 2px solid #e2e8f0;
     }
-    .card.red { color: #dc2626; }
+    .card.suit-s { color: #0f172a; } /* 스페이드: 블랙 */
+    .card.suit-h { color: #dc2626; } /* 하트: 레드 */
+    .card.suit-d { color: #2563eb; } /* 다이아: 블루 */
+    .card.suit-c { color: #15803d; } /* 클럽: 그린 */
     .card.hidden {
-      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 6px, #1e3a8a 6px, #1e3a8a 12px);
+      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 7px, #1e3a8a 7px, #1e3a8a 14px);
       border: 2px solid #93c5fd;
     }
-    .card.mini { width: 40px; height: 56px; font-size: 15px; border-radius: 6px; }
+    .card.mini { width: 54px; height: 78px; font-size: 19px; border-radius: 8px; }
 
     .seat {
-      position: absolute; width: 138px; transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; border-radius: 14px;
-      padding: 8px; text-align: center; transition: 0.2s; z-index: 10;
+      position: absolute; width: 156px; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.94); border: 2px solid #334155; border-radius: 16px;
+      padding: 9px; text-align: center; transition: 0.2s; z-index: 10;
     }
-    .seat.active-turn { border-color: #facc15; box-shadow: 0 0 20px rgba(250, 204, 21, 0.8); }
+    .seat.active-turn { border-color: #facc15; box-shadow: 0 0 22px rgba(250, 204, 21, 0.85); }
     .seat.folded { opacity: 0.45; }
     .seat.empty {
-      background: rgba(15, 23, 42, 0.55); border: 1.5px dashed #475569; cursor: pointer; padding: 14px 8px;
+      background: rgba(15, 23, 42, 0.6); border: 1.5px dashed #475569; cursor: pointer; padding: 16px 8px;
     }
-    .seat.empty:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); }
-    .seat-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .seat-chips { font-size: 13px; color: #38bdf8; font-weight: 700; margin-top: 2px; }
+    .seat.empty.pending { border-color: #facc15; background: rgba(250, 204, 21, 0.14); }
+    .seat.empty:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); }
+    .seat-name { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-chips { font-size: 14px; color: #38bdf8; font-weight: 800; margin-top: 2px; }
     .seat-bb { font-size: 11px; color: #94a3b8; }
-    .seat-cards { display: flex; justify-content: center; gap: 4px; margin-top: 5px; }
-    .seat-bet {
-      position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; border: 1.5px solid #f59e0b; color: #fbbf24;
-      font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+    .seat-cards { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+
+    /* 카드와 분리된 독립 베팅 칩 배지 */
+    .seat-bet-chip {
+      position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+      background: #fef08a; border: 2px solid #ca8a04; color: #0f172a;
+      font-size: 13px; font-weight: 900; padding: 3px 12px; border-radius: 999px;
+      white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
     }
     .dealer-btn {
-      position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%;
-      background: #facc15; color: #000; font-weight: 900; font-size: 13px;
-      display: flex; align-items: center; justify-content: center; border: 1.5px solid #000;
+      position: absolute; top: -11px; right: -11px; width: 26px; height: 26px; border-radius: 50%;
+      background: #facc15; color: #000; font-weight: 900; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; border: 2px solid #000;
     }
-    .rank-tag { font-size: 12px; color: #4ade80; font-weight: 800; margin-top: 3px; }
+    .rank-tag { font-size: 12px; color: #4ade80; font-weight: 900; margin-top: 4px; }
 
     footer {
-      min-height: 158px; background: #111b29; border-top: 1px solid #1e293b;
+      min-height: 170px; background: #111b29; border-top: 1px solid #1e293b;
       display: flex; justify-content: space-between; align-items: stretch; padding: 12px 18px; gap: 16px;
     }
-    .log-box {
-      flex: 1; max-width: 440px; max-height: 134px; background: #0b131e; border: 1px solid #1e293b;
-      border-radius: 10px; padding: 8px 12px; overflow-y: auto; font-size: 13px; color: #cbd5e1; line-height: 1.55;
+    .chat-wrap {
+      flex: 1; max-width: 470px; display: flex; flex-direction: column; gap: 6px;
+      background: #0b131e; border: 1px solid #1e293b; border-radius: 12px; padding: 8px 10px;
     }
+    .chat-messages { flex: 1; max-height: 108px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
+    .chat-row { display: flex; gap: 6px; }
+    .chat-row input {
+      flex: 1; padding: 8px 12px; border-radius: 9px; border: 1px solid #334155;
+      background: #162232; color: #fff; font-size: 13px;
+    }
+    .chat-row button {
+      padding: 8px 14px; border-radius: 9px; border: none; background: #0284c7;
+      color: #fff; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+
     .action-panel { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 10px; flex: 1.4; }
-    .raise-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; }
-    .raise-controls input[type="range"] { width: 170px; height: 22px; }
+    .raise-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 15px; }
+    .raise-controls input[type="range"] { width: 185px; height: 24px; }
     .preset-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .preset-btn {
-      padding: 8px 12px; border-radius: 9px; border: 1px solid #475569;
-      background: #1e293b; color: #fde68a; font-size: 13px; font-weight: 800; cursor: pointer;
+      padding: 9px 13px; border-radius: 9px; border: 1px solid #475569;
+      background: #1e293b; color: #fde68a; font-size: 13px; font-weight: 900; cursor: pointer;
     }
     .preset-btn.step-btn { color: #93c5fd; }
     .preset-btn.allin-btn { background: #7c2d12; border-color: #fb923c; color: #ffedd5; }
     .action-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
     .act-btn {
-      padding: 13px 22px; border: none; border-radius: 12px; font-weight: 900; font-size: 16px; cursor: pointer;
+      padding: 14px 24px; border: none; border-radius: 12px; font-weight: 900; font-size: 16px; cursor: pointer;
     }
     .act-fold { background: #dc2626; color: #fff; }
     .act-call { background: #2563eb; color: #fff; }
     .act-raise { background: #16a34a; color: #fff; }
 
     #hostModal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 90;
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 90;
       align-items: center; justify-content: center; padding: 18px;
     }
     .modal-card {
-      background: #162232; border: 1px solid #334155; border-radius: 16px;
-      padding: 24px; width: 100%; max-width: 470px; max-height: 88vh; overflow-y: auto;
+      background: #162232; border: 1px solid #334155; border-radius: 18px;
+      padding: 24px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
     }
-    .modal-card h3 { margin-bottom: 14px; color: #facc15; font-size: 19px; }
-    .pool-summary {
+    .modal-card h3 { margin-bottom: 14px; color: #facc15; font-size: 20px; }
+    .section-box {
       background: #0f172a; border: 1px solid #334155; border-radius: 12px;
-      padding: 12px 14px; margin-bottom: 14px; font-size: 14px; line-height: 1.6;
-      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; margin-bottom: 14px;
     }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; gap: 10px; }
-    .row input[type="number"] { width: 125px; padding: 7px 10px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 8px; font-size: 14px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; gap: 8px; }
+    .row input[type="number"] {
+      width: 120px; padding: 7px 10px; background: #0f172a; border: 1px solid #334155;
+      color: #fff; border-radius: 8px; font-size: 14px;
+    }
   </style>
 </head>
 <body>
@@ -152,24 +183,29 @@
   <div id="joinScreen">
     <div class="join-box">
       <h1>♠️ 프렌즈 홀덤</h1>
-      <p>2,000 / 5,000 (Ante 1,000) · Rake 5% (Cap 35,000)<br>(첫 입장자가 방장 권한을 가집니다)</p>
+      <p>2,000 / 5,000 (Ante 1,000) · 4컬러 덱</p>
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="modeHandyBtn" onclick="setMode('HANDY')">핸디 접속</button>
+        <button type="button" class="mode-btn" id="modeHostBtn" onclick="setMode('HOST')">방장 관리자 모드</button>
+      </div>
       <input id="roomInput" type="text" placeholder="방 코드 (예: friends)" value="friends" />
-      <input id="nameInput" type="text" placeholder="내 닉네임 입력" maxlength="10" />
-      <button onclick="joinGame()">입장하기</button>
+      <input id="nameInput" type="text" placeholder="핸디 닉네임 입력" maxlength="10" />
+      <input id="hostKeyInput" type="password" placeholder="방장 관리자 키 (기본: admin2026)" style="display:none;" />
+      <button type="button" class="submit-btn" onclick="joinGame()">입장하기</button>
     </div>
   </div>
 
   <header>
     <div class="header-meta">
       <span class="badge" id="roomTitle">방: -</span>
-      <span id="blindInfo" style="color:#94a3b8; font-weight:700;">2,000/5,000 (Ante 1,000)</span>
+      <span id="blindInfo" style="color:#94a3b8; font-weight:800;">2,000/5,000 (Ante 1,000)</span>
       <span class="rake-badge" id="totalRakeBadge" style="display:none;">🏦 누적 레이크: 0 (0핸드)</span>
-      <span id="autoStartTag" style="color:#4ade80; font-weight:700;">자동: ON</span>
-      <span id="specInfo" style="color:#64748b;">관전: 0명</span>
+      <span id="autoStartTag" style="color:#4ade80; font-weight:800;">자동: ON</span>
+      <span id="pendingBadge" style="display:none; background:#facc15; color:#000; padding:5px 11px; border-radius:999px; font-weight:900; font-size:13px;">착석요청: 0</span>
     </div>
     <div class="top-btns">
       <button class="btn-sm" onclick="copyInviteLink()">🔗 링크 복사</button>
-      <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">🚶 관전 전환</button>
+      <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">🚶 자리 비우기</button>
       <button class="btn-sm primary" id="startHandBtn" style="display:none;" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
       <button class="btn-sm pause" id="pauseBtn" style="display:none;" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
       <button class="btn-sm stop" id="stopBtn" style="display:none;" onclick="socket.emit('hostStopTable')">⏹ 정지</button>
@@ -181,110 +217,160 @@
     <div class="table-felt" id="tableFelt">
       <div class="center-board">
         <div class="pot-display" id="potDisplay">POT: 0</div>
-        <div class="rake-hint" id="rakeHint">Rake 5% · Max Cap 35,000</div>
+        <div class="showdown-timer" id="showdownTimer">쇼다운 4.0초</div>
         <div class="community-cards" id="communityCards"></div>
-        <div id="stageText" style="font-size:13px; color:#a7f3d0; font-weight:800;">WAITING</div>
+        <div id="stageText" style="font-size:14px; color:#a7f3d0; font-weight:900;">WAITING</div>
       </div>
     </div>
   </main>
 
   <footer>
-    <div class="log-box" id="logBox"></div>
+    <div class="chat-wrap">
+      <div class="chat-messages" id="chatBox"></div>
+      <div class="chat-row">
+        <input id="chatInput" type="text" placeholder="핸디 채팅 입력..." maxlength="160" onkeydown="if(event.key==='Enter') sendChat()" />
+        <button onclick="sendChat()">전송</button>
+      </div>
+    </div>
     <div class="action-panel" id="actionPanel">
-      <div style="font-size:15px; color:#94a3b8;" id="statusHint">빈 좌석을 클릭해 착석하거나 관전 모드로 진행을 지켜보세요.</div>
+      <div style="font-size:15px; color:#94a3b8; font-weight:700;">빈 좌석을 눌러 착석 요청을 보내세요.</div>
     </div>
   </footer>
 
   <div id="hostModal">
     <div class="modal-card">
-      <h3>👑 방장 컨트롤 패널</h3>
-      <div class="pool-summary">
-        <div id="poolSummaryText">🏦 누적 레이크: 0 (0핸드)</div>
-        <button class="btn-sm" onclick="socket.emit('hostResetRakeStats')">기록 초기화</button>
-      </div>
-      <div class="row"><span>스몰 블라인드 (SB)</span><input type="number" id="setSb" value="2000" /></div>
-      <div class="row"><span>빅 블라인드 (BB)</span><input type="number" id="setBb" value="5000" /></div>
-      <div class="row"><span>BB 앤티 (Ante)</span><input type="number" id="setAnte" value="1000" /></div>
-      <div class="row"><span>기본 시작 칩 (100BB)</span><input type="number" id="setChips" value="500000" /></div>
-      <div class="row"><span>레이크 비율 (%)</span><input type="number" id="setRakePercent" step="0.5" value="5" /></div>
-      <div class="row"><span>레이크 상한 (Max Cap)</span><input type="number" id="setRakeCap" value="35000" /></div>
-      <div class="row">
-        <span>No Flop No Drop (프리플랍 면제)</span>
-        <input type="checkbox" id="setNoFlopNoDrop" checked style="width:20px; height:20px;" />
-      </div>
-      <div class="row">
-        <span>자동 핸드 시작 (3.5초 후)</span>
-        <input type="checkbox" id="setAutoStart" checked style="width:20px; height:20px;" />
-      </div>
-      <button class="btn-sm primary" style="width:100%; margin-bottom:14px;" onclick="saveHostSettings()">설정 저장</button>
+      <h3>👑 방장 관리자 패널</h3>
 
-      <hr style="border-color:#334155; margin-bottom:12px;" />
-      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">착석 플레이어 리바이 / 자리 비우기</div>
-      <div id="hostPlayerList"></div>
-      <button class="btn-sm" style="width:100%; margin-top:12px;" onclick="closeHostModal()">닫기</button>
+      <div class="section-box">
+        <div class="row" style="margin-bottom:0;">
+          <div id="poolSummaryText">🏦 누적 레이크: <strong>0</strong> (0핸드)</div>
+          <button class="btn-sm" onclick="socket.emit('hostResetRakeStats')">기록 초기화</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div style="font-size:14px; font-weight:900; color:#facc15; margin-bottom:8px;">착석 승인 대기 목록</div>
+        <div id="pendingList"></div>
+      </div>
+
+      <div class="section-box">
+        <div class="row"><span>SB</span><input type="number" id="setSb" value="2000" /></div>
+        <div class="row"><span>BB</span><input type="number" id="setBb" value="5000" /></div>
+        <div class="row"><span>BB 앤티</span><input type="number" id="setAnte" value="1000" /></div>
+        <div class="row"><span>기본 시작 칩</span><input type="number" id="setChips" value="500000" /></div>
+        <div class="row"><span>레이크 %</span><input type="number" id="setRakePercent" step="0.5" value="5" /></div>
+        <div class="row"><span>레이크 상한</span><input type="number" id="setRakeCap" value="35000" /></div>
+        <div class="row"><span>No Flop No Drop</span><input type="checkbox" id="setNoFlopNoDrop" checked style="width:20px;height:20px;" /></div>
+        <div class="row"><span>쇼다운 4초 자동진행</span><input type="checkbox" id="setAutoStart" checked style="width:20px;height:20px;" /></div>
+        <button class="btn-sm primary" style="width:100%;" onclick="saveHostSettings()">설정 저장</button>
+      </div>
+
+      <div class="section-box">
+        <div style="font-size:14px; font-weight:900; margin-bottom:8px;">좌석 스택 조정 / 리바이 / 비우기</div>
+        <div id="hostPlayerList"></div>
+      </div>
+
+      <button class="btn-sm" style="width:100%;" onclick="closeHostModal()">닫기</button>
     </div>
   </div>
 
   <script>
     const socket = io();
+    let selectedMode = 'HANDY';
     let latestState = null;
+    let timerInterval = null;
     const STEP_UNIT = 5000;
 
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('room')) {
-      document.getElementById('roomInput').value = urlParams.get('room');
-    }
+    if (urlParams.get('room')) document.getElementById('roomInput').value = urlParams.get('room');
 
     const SEAT_POS = [
       { top: '94%', left: '50%' },
-      { top: '86%', left: '20%' },
-      { top: '62%', left: '5%'  },
+      { top: '86%', left: '19%' },
+      { top: '61%', left: '5%'  },
       { top: '28%', left: '7%'  },
-      { top: '7%',  left: '26%' },
-      { top: '4%',  left: '50%' },
-      { top: '7%',  left: '74%' },
+      { top: '8%',  left: '26%' },
+      { top: '5%',  left: '50%' },
+      { top: '8%',  left: '74%' },
       { top: '28%', left: '93%' },
-      { top: '62%', left: '95%' },
-      { top: '86%', left: '80%' }
+      { top: '61%', left: '95%' },
+      { top: '86%', left: '81%' }
     ];
 
     const SUIT_ICON = { s: '♠', h: '♥', d: '♦', c: '♣' };
 
-    function renderCard(c, mini = false) {
-      if (!c) return '';
-      if (c.hidden) return `<div class="card ${mini ? 'mini' : ''} hidden"></div>`;
-      const isRed = c.suit === 'h' || c.suit === 'd';
-      return `<div class="card ${mini ? 'mini' : ''} ${isRed ? 'red' : ''}">
-        <div>${c.rank}</div>
-        <div style="font-size:${mini ? '14px' : '18px'}; line-height:1;">${SUIT_ICON[c.suit]}</div>
-      </div>`;
+    function setMode(mode) {
+      selectedMode = mode;
+      document.getElementById('modeHandyBtn').classList.toggle('active', mode === 'HANDY');
+      document.getElementById('modeHostBtn').classList.toggle('active', mode === 'HOST');
+      document.getElementById('nameInput').style.display = mode === 'HANDY' ? 'block' : 'none';
+      document.getElementById('hostKeyInput').style.display = mode === 'HOST' ? 'block' : 'none';
     }
 
     function joinGame() {
       const roomId = document.getElementById('roomInput').value.trim() || 'friends';
-      const name = document.getElementById('nameInput').value.trim();
-      if (!name) return alert('닉네임을 입력해 주세요!');
-      socket.emit('joinRoom', { roomId, name });
+      if (selectedMode === 'HOST') {
+        const hostKey = document.getElementById('hostKeyInput').value;
+        socket.emit('joinRoom', { roomId, name: '방장', role: 'HOST', hostKey });
+      } else {
+        const name = document.getElementById('nameInput').value.trim();
+        if (!name) return alert('닉네임을 입력해 주세요.');
+        socket.emit('joinRoom', { roomId, name, role: 'HANDY' });
+      }
+    }
+
+    socket.on('authError', (msg) => alert(msg));
+    socket.on('authSuccess', () => {
       document.getElementById('joinScreen').style.display = 'none';
+    });
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit('sendChat', text);
+      input.value = '';
     }
 
     function copyInviteLink() {
       if (!latestState) return;
       const url = `${window.location.origin}/?room=${encodeURIComponent(latestState.id)}`;
-      navigator.clipboard.writeText(url).then(() => {
-        alert('초대 링크가 복사되었습니다! 친구들에게 공유하세요:
-' + url);
-      });
+      navigator.clipboard.writeText(url).then(() => alert('초대 링크가 복사되었습니다:\n' + url));
+    }
+
+    function renderCard(c, mini = false) {
+      if (!c) return '';
+      if (c.hidden) return `<div class="card ${mini ? 'mini' : ''} hidden"></div>`;
+      return `<div class="card ${mini ? 'mini' : ''} suit-${c.suit}">
+        <div>${c.rank}</div>
+        <div style="font-size:${mini ? '18px' : '24px'}; line-height:1;">${SUIT_ICON[c.suit]}</div>
+      </div>`;
+    }
+
+    function startCountdownLoop(nextHandAt, stage) {
+      if (timerInterval) clearInterval(timerInterval);
+      const badge = document.getElementById('showdownTimer');
+      if (stage !== 'SHOWDOWN' || !nextHandAt || nextHandAt <= Date.now()) {
+        badge.style.display = 'none';
+        return;
+      }
+      badge.style.display = 'inline-block';
+      const update = () => {
+        const rem = Math.max(0, (nextHandAt - Date.now()) / 1000);
+        badge.textContent = `쇼다운 ${rem.toFixed(1)}초 후 다음 핸드`;
+        if (rem <= 0) clearInterval(timerInterval);
+      };
+      update();
+      timerInterval = setInterval(update, 100);
     }
 
     socket.on('roomState', (state) => {
       latestState = state;
       document.getElementById('roomTitle').textContent = `방: ${state.id}`;
       document.getElementById('blindInfo').textContent = `${state.sb.toLocaleString()}/${state.bb.toLocaleString()} (Ante ${state.ante.toLocaleString()})`;
-      document.getElementById('specInfo').textContent = `관전: ${state.spectatorCount}명`;
       document.getElementById('potDisplay').textContent = `POT: ${state.pot.toLocaleString()}`;
-      document.getElementById('rakeHint').textContent = `Rake ${state.rakePercent}% · Max Cap ${state.rakeCap.toLocaleString()}`;
       document.getElementById('stageText').textContent = state.stage;
+      startCountdownLoop(state.nextHandAt, state.stage);
 
       const autoTag = document.getElementById('autoStartTag');
       if (!state.autoStartNextHand) {
@@ -299,11 +385,17 @@
       }
 
       const rakeBadge = document.getElementById('totalRakeBadge');
+      rakeBadge.style.display = state.isHost ? 'inline-block' : 'none';
       if (state.isHost) {
-        rakeBadge.style.display = 'inline-block';
         rakeBadge.textContent = `🏦 누적 레이크: ${state.totalRakeCollected.toLocaleString()} (${state.handCount}핸드)`;
+      }
+
+      const pendingBadge = document.getElementById('pendingBadge');
+      if (state.isHost && state.pendingRequests.length > 0) {
+        pendingBadge.style.display = 'inline-block';
+        pendingBadge.textContent = `착석요청: ${state.pendingRequests.length}`;
       } else {
-        rakeBadge.style.display = 'none';
+        pendingBadge.style.display = 'none';
       }
 
       const mySeatIdx = state.seats.findIndex(p => p && p.id === state.myId);
@@ -315,8 +407,8 @@
       document.getElementById('stopBtn').style.display = state.isHost ? 'inline-block' : 'none';
       document.getElementById('hostModalBtn').style.display = state.isHost ? 'inline-block' : 'none';
 
-      const commEl = document.getElementById('communityCards');
-      commEl.innerHTML = state.communityCards.map(c => renderCard(c, false)).join('');
+      document.getElementById('communityCards').innerHTML =
+        state.communityCards.map(c => renderCard(c, false)).join('');
 
       const felt = document.getElementById('tableFelt');
       felt.querySelectorAll('.seat').forEach(el => el.remove());
@@ -326,36 +418,40 @@
         const realSeatIdx = (visualIdx + offset) % 10;
         const p = state.seats[realSeatIdx];
         const pos = SEAT_POS[visualIdx];
-
         const seatDiv = document.createElement('div');
         seatDiv.style.top = pos.top;
         seatDiv.style.left = pos.left;
 
         if (!p) {
-          seatDiv.className = 'seat empty';
-          seatDiv.innerHTML = `<div style="font-size:13px; color:#94a3b8; font-weight:700;">+ ${realSeatIdx + 1}번 착석</div>`;
-          if (mySeatIdx === -1) {
-            seatDiv.onclick = () => socket.emit('sitDown', realSeatIdx);
+          const isPending = (state.myPendingSeats || []).includes(realSeatIdx);
+          seatDiv.className = `seat empty ${isPending ? 'pending' : ''}`;
+          seatDiv.innerHTML = isPending
+            ? `<div style="font-size:13px; color:#facc15; font-weight:900;">⏳ 승인 대기</div>`
+            : `<div style="font-size:14px; color:#cbd5e1; font-weight:800;">+ ${realSeatIdx + 1}번 착석</div>`;
+          if (!state.isHost && mySeatIdx === -1 && !isPending) {
+            seatDiv.onclick = () => socket.emit('requestSeat', realSeatIdx);
           }
         } else {
           const isTurn = state.turnSeat === realSeatIdx;
           const bbCount = state.bb > 0 ? (p.chips / state.bb).toFixed(1) : '0';
           seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''}`;
-          const hostCrown = p.id === state.hostId ? '👑' : '';
           seatDiv.innerHTML = `
             ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
-            <div class="seat-name">${hostCrown}${p.name}</div>
+            <div class="seat-name">${p.name}</div>
             <div class="seat-chips">${p.chips.toLocaleString()} <span class="seat-bb">(${bbCount}BB)</span></div>
             <div class="seat-cards">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
-            ${p.handRank ? `<div class="rank-tag">${p.handRank}</div>` : ''}
-            ${p.bet > 0 ? `<div class="seat-bet">${p.bet.toLocaleString()}</div>` : ''}
+            ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
+            ${p.bet > 0 ? `<div class="seat-bet">BET ${p.bet.toLocaleString()}</div>` : ''}
           `;
         }
         felt.appendChild(seatDiv);
       }
 
-      const logBox = document.getElementById('logBox');
-      logBox.innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
+      const chatBox = document.getElementById('chatBox');
+      chatBox.innerHTML = (state.chatMessages || []).map(m =>
+        `<div><span style="color:#64748b;">[${m.time}]</span> <strong style="color:${m.isHost ? '#facc15' : '#38bdf8'};">${m.sender}:</strong> ${m.text}</div>`
+      ).join('');
+      chatBox.scrollTop = chatBox.scrollHeight;
 
       renderActionPanel(state, mySeatIdx);
       if (document.getElementById('hostModal').style.display === 'flex') {
@@ -365,29 +461,30 @@
 
     function renderActionPanel(state, mySeatIdx) {
       const panel = document.getElementById('actionPanel');
-      if (mySeatIdx === -1) {
-        panel.innerHTML = `<div style="font-size:15px; color:#38bdf8; font-weight:700;">👀 현재 관전 모드입니다. 빈 좌석을 눌러 앉거나 방장 권한으로 진행할 수 있습니다.</div>`;
+      if (state.isHost) {
+        panel.innerHTML = `<div style="font-size:15px; color:#facc15; font-weight:800;">👑 방장 관리자 모드 (착석 승인·스택 조정·진행 제어)</div>`;
         return;
       }
-
+      if (mySeatIdx === -1) {
+        panel.innerHTML = `<div style="font-size:15px; color:#38bdf8; font-weight:800;">빈 좌석을 눌러 착석 요청을 보내고 방장 승인을 기다리세요.</div>`;
+        return;
+      }
       const me = state.seats[mySeatIdx];
       if (state.turnSeat !== mySeatIdx) {
-        panel.innerHTML = `<div style="font-size:15px; color:#94a3b8; font-weight:700;">다른 플레이어의 액션을 기다리는 중...</div>`;
+        panel.innerHTML = `<div style="font-size:15px; color:#94a3b8; font-weight:800;">다른 핸디의 액션을 기다리는 중...</div>`;
         return;
       }
 
       const toCall = Math.max(0, state.currentBet - me.bet);
       const maxTotal = me.chips + me.bet;
       const minTotal = Math.min(maxTotal, state.currentBet + state.minRaise);
-
       const thirdPotTotal = clampRaise(Math.round((state.pot * (1 / 3) + me.bet) / STEP_UNIT) * STEP_UNIT, minTotal, maxTotal);
       const threeQuarterPotTotal = clampRaise(Math.round((state.pot * (3 / 4) + me.bet) / STEP_UNIT) * STEP_UNIT, minTotal, maxTotal);
 
       panel.innerHTML = `
         <div class="raise-controls">
           <button class="preset-btn step-btn" onclick="stepRaise(-${STEP_UNIT})">-5,000</button>
-          <input type="range" id="raiseSlider" min="${minTotal}" max="${maxTotal}" step="${STEP_UNIT}" value="${minTotal}"
-            oninput="syncRaiseLabel(this.value)" />
+          <input type="range" id="raiseSlider" min="${minTotal}" max="${maxTotal}" step="${STEP_UNIT}" value="${minTotal}" oninput="syncRaiseLabel(this.value)" />
           <button class="preset-btn step-btn" onclick="stepRaise(${STEP_UNIT})">+5,000</button>
           <span>금액: <strong id="raiseValText" style="color:#4ade80; font-size:16px;">${minTotal.toLocaleString()}</strong></span>
         </div>
@@ -404,36 +501,27 @@
       `;
     }
 
-    function clampRaise(val, minVal, maxVal) {
-      return Math.max(minVal, Math.min(maxVal, val));
-    }
-
+    function clampRaise(val, minVal, maxVal) { return Math.max(minVal, Math.min(maxVal, val)); }
     function syncRaiseLabel(val) {
       const el = document.getElementById('raiseValText');
       if (el) el.textContent = Number(val).toLocaleString();
     }
-
     function setRaiseAmount(val) {
       const slider = document.getElementById('raiseSlider');
       if (!slider) return;
-      const minVal = Number(slider.min);
-      const maxVal = Number(slider.max);
-      const next = clampRaise(Number(val), minVal, maxVal);
+      const next = clampRaise(Number(val), Number(slider.min), Number(slider.max));
       slider.value = next;
       syncRaiseLabel(next);
     }
-
     function stepRaise(delta) {
       const slider = document.getElementById('raiseSlider');
       if (!slider) return;
       setRaiseAmount(Number(slider.value) + delta);
     }
-
     function sendAction(type) { socket.emit('action', { type }); }
     function sendRaise() {
       const slider = document.getElementById('raiseSlider');
-      const val = slider ? Number(slider.value) : 0;
-      socket.emit('action', { type: 'RAISE', amount: val });
+      socket.emit('action', { type: 'RAISE', amount: slider ? Number(slider.value) : 0 });
     }
 
     function openHostModal() {
@@ -452,7 +540,23 @@
 
     function renderHostModalContent(state) {
       document.getElementById('poolSummaryText').innerHTML =
-        `🏦 누적 레이크: <strong>${state.totalRakeCollected.toLocaleString()}</strong> (${state.handCount}핸드 진행)`;
+        `🏦 누적 레이크: <strong>${state.totalRakeCollected.toLocaleString()}</strong> (${state.handCount}핸드)`;
+
+      const pendingEl = document.getElementById('pendingList');
+      if (!state.pendingRequests || state.pendingRequests.length === 0) {
+        pendingEl.innerHTML = `<div style="font-size:13px; color:#94a3b8;">대기 중인 착석 요청이 없습니다.</div>`;
+      } else {
+        pendingEl.innerHTML = state.pendingRequests.map(r => `
+          <div class="row">
+            <span>${r.seatIdx + 1}번 ← <strong>${r.name}</strong></span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="number" id="reqChips_${r.socketId}_${r.seatIdx}" value="${r.chips}" style="width:105px;" />
+              <button class="btn-sm primary" onclick="approveReq('${r.socketId}', ${r.seatIdx})">승인</button>
+              <button class="btn-sm stop" onclick="socket.emit('hostRejectSeat', { socketId: '${r.socketId}', seatIdx: ${r.seatIdx} })">거절</button>
+            </div>
+          </div>
+        `).join('');
+      }
 
       const listEl = document.getElementById('hostPlayerList');
       listEl.innerHTML = '';
@@ -461,14 +565,27 @@
         const div = document.createElement('div');
         div.className = 'row';
         div.innerHTML = `
-          <span>${idx + 1}번 ${p.name} (${p.chips.toLocaleString()})</span>
-          <div style="display:flex; gap:6px;">
+          <span>${idx + 1}번 ${p.name}</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="number" id="seatChips_${idx}" value="${p.chips}" style="width:105px;" />
+            <button class="btn-sm" onclick="applySeatChips(${idx})">적용</button>
             <button class="btn-sm primary" onclick="socket.emit('hostRebuy', { seatIdx: ${idx} })">+리바이</button>
             <button class="btn-sm" onclick="socket.emit('hostKick', ${idx})">비우기</button>
           </div>
         `;
         listEl.appendChild(div);
       });
+    }
+
+    function approveReq(socketId, seatIdx) {
+      const input = document.getElementById(`reqChips_${socketId}_${seatIdx}`);
+      socket.emit('hostApproveSeat', { socketId, seatIdx, chips: input ? Number(input.value) : undefined });
+    }
+
+    function applySeatChips(seatIdx) {
+      const input = document.getElementById(`seatChips_${seatIdx}`);
+      if (!input) return;
+      socket.emit('hostSetSeatChips', { seatIdx, chips: Number(input.value) });
     }
 
     function closeHostModal() { document.getElementById('hostModal').style.display = 'none'; }
