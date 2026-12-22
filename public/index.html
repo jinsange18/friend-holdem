@@ -2195,12 +2195,12 @@
           <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${ratio1_2Total}); playChipSound();">1/2</button>
           <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${ratio3_4Total}); playChipSound();">3/4</button>
           <button class="preset-btn" ${disabledAttr} onclick="setRaiseAmount(${potTotal}); playChipSound();">POT</button>
-          <button class="preset-btn allin-btn" ${disabledAttr} onclick="setRaiseAmount(${maxTotal}); playChipSound();">ALL-IN</button>
+          <button class="preset-btn allin-btn" ${disabledAttr} onclick="setRaiseAmount(${maxTotal}); playChipSound();">올인</button>
         </div>
         <div class="action-btns">
-          <button class="act-btn act-fold" ${disabledAttr} onclick="sendAction('FOLD')">FOLD</button>
-          <button class="act-btn act-call" ${disabledAttr} onclick="sendAction('CALL')">${toCall === 0 ? 'CHECK' : 'CALL ' + callAmt.toLocaleString()}</button>
-          <button class="act-btn act-raise" ${disabledAttr} onclick="sendRaise()">${state.currentBet === 0 ? 'BET' : 'RAISE'}</button>
+          <button class="act-btn act-fold" ${disabledAttr} onclick="sendAction('FOLD')">폴드</button>
+          <button class="act-btn act-call" ${disabledAttr} onclick="sendAction('CALL')">${toCall === 0 ? '체크' : '콜 ' + callAmt.toLocaleString()}</button>
+          <button class="act-btn act-raise" ${disabledAttr} onclick="sendRaise()">${state.currentBet === 0 ? '베팅' : '레이즈'}</button>
         </div>
       `;
     }
