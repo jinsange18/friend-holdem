@@ -617,7 +617,7 @@ function broadcastRoom(room) {
       pendingRequests: isHost ? room.pendingRequests : [],
       myPendingSeats,
       chatMessages: room.chatMessages,
-      handLogs: room.handLogs || [],
+      handLogs: isHost ? (room.handLogs || []) : [],
       potBreakdown: room.potBreakdown || [],
       communityCards: room.communityCards,
       pot: room.pot,
