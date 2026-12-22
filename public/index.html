@@ -11,131 +11,140 @@
 
     #joinScreen {
       position: fixed; inset: 0; background: rgba(11, 19, 30, 0.96); z-index: 100;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
     }
     .join-box {
-      background: #162232; border: 1px solid #2b3c54; border-radius: 16px;
-      padding: 28px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      background: #162232; border: 1px solid #2b3c54; border-radius: 20px;
+      padding: 32px; width: 100%; max-width: 440px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.55);
     }
-    .join-box h1 { font-size: 22px; margin-bottom: 6px; color: #38bdf8; }
-    .join-box p { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+    .join-box h1 { font-size: 28px; margin-bottom: 8px; color: #38bdf8; }
+    .join-box p { font-size: 15px; color: #94a3b8; margin-bottom: 22px; line-height: 1.5; }
     .join-box input {
-      width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px;
-      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px;
+      width: 100%; padding: 14px 16px; margin-bottom: 14px; border-radius: 12px;
+      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 17px;
     }
     .join-box button {
-      width: 100%; padding: 13px; border: none; border-radius: 10px;
-      background: #0284c7; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer;
+      width: 100%; padding: 15px; border: none; border-radius: 12px;
+      background: #0284c7; color: #fff; font-weight: 800; font-size: 18px; cursor: pointer;
     }
 
     header {
-      height: 50px; background: #111b29; border-bottom: 1px solid #1e293b;
-      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px; gap: 8px;
+      height: 64px; background: #111b29; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 14px; gap: 10px;
     }
-    .header-meta { display: flex; align-items: center; gap: 8px; overflow-x: auto; white-space: nowrap; }
-    .badge { background: #1e293b; padding: 4px 10px; border-radius: 999px; color: #38bdf8; font-weight: 600; }
-    .rake-badge { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); padding: 4px 10px; border-radius: 999px; color: #fde68a; font-weight: 700; }
-    .top-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .header-meta { display: flex; align-items: center; gap: 10px; overflow-x: auto; white-space: nowrap; }
+    .badge { background: #1e293b; padding: 6px 12px; border-radius: 999px; color: #38bdf8; font-weight: 700; font-size: 13px; }
+    .rake-badge { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.55); padding: 6px 12px; border-radius: 999px; color: #fde68a; font-weight: 800; font-size: 13px; }
+    .top-btns { display: flex; gap: 8px; flex-shrink: 0; }
     .btn-sm {
-      padding: 6px 10px; border-radius: 8px; border: 1px solid #334155;
-      background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+      padding: 8px 13px; border-radius: 10px; border: 1px solid #334155;
+      background: #1e293b; color: #e2e8f0; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .btn-sm.primary { background: #059669; border-color: #10b981; color: #fff; }
+    .btn-sm.pause { background: #7c3aed; border-color: #a78bfa; color: #fff; }
+    .btn-sm.stop { background: #991b1b; border-color: #f87171; color: #fff; }
     .btn-sm.warn { background: #b45309; border-color: #f59e0b; color: #fff; }
 
-    main { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 10px; }
+    main { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 14px; }
     .table-felt {
-      position: relative; width: 100%; max-width: 920px; height: 74%; max-height: 480px;
+      position: relative; width: 100%; max-width: 1180px; height: 84%; max-height: 620px;
       background: radial-gradient(ellipse at center, #166534 0%, #064e3b 75%, #022c22 100%);
-      border: 12px solid #3f2e21; border-radius: 220px;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.6), 0 15px 35px rgba(0,0,0,0.7);
+      border: 14px solid #3f2e21; border-radius: 260px;
+      box-shadow: inset 0 0 50px rgba(0,0,0,0.65), 0 18px 40px rgba(0,0,0,0.75);
     }
 
     .center-board {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5;
     }
     .pot-display {
-      background: rgba(0,0,0,0.55); padding: 5px 14px; border-radius: 999px;
-      font-weight: 700; font-size: 14px; color: #fde047; border: 1px solid rgba(253,224,71,0.3);
+      background: rgba(0,0,0,0.65); padding: 7px 20px; border-radius: 999px;
+      font-weight: 800; font-size: 19px; color: #fde047; border: 1px solid rgba(253,224,71,0.35);
     }
-    .rake-hint { font-size: 10px; color: #cbd5e1; background: rgba(15,23,42,0.65); padding: 2px 8px; border-radius: 999px; }
-    .community-cards { display: flex; gap: 6px; min-height: 62px; }
+    .rake-hint { font-size: 12px; color: #e2e8f0; background: rgba(15,23,42,0.75); padding: 3px 12px; border-radius: 999px; }
+    .community-cards { display: flex; gap: 8px; min-height: 82px; align-items: center; }
 
     .card {
-      width: 44px; height: 62px; background: #fff; border-radius: 6px; color: #0f172a;
+      width: 58px; height: 82px; background: #fff; border-radius: 8px; color: #0f172a;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 15px; box-shadow: 0 3px 8px rgba(0,0,0,0.45); user-select: none;
+      font-weight: 900; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); user-select: none;
     }
     .card.red { color: #dc2626; }
     .card.hidden {
-      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 5px, #1e3a8a 5px, #1e3a8a 10px);
+      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 6px, #1e3a8a 6px, #1e3a8a 12px);
       border: 2px solid #93c5fd;
     }
-    .card.mini { width: 32px; height: 44px; font-size: 12px; }
+    .card.mini { width: 40px; height: 56px; font-size: 15px; border-radius: 6px; }
 
     .seat {
-      position: absolute; width: 108px; transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; border-radius: 12px;
-      padding: 6px; text-align: center; transition: 0.2s; z-index: 10;
+      position: absolute; width: 138px; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92); border: 2px solid #334155; border-radius: 14px;
+      padding: 8px; text-align: center; transition: 0.2s; z-index: 10;
     }
-    .seat.active-turn { border-color: #facc15; box-shadow: 0 0 16px rgba(250, 204, 21, 0.7); }
+    .seat.active-turn { border-color: #facc15; box-shadow: 0 0 20px rgba(250, 204, 21, 0.8); }
     .seat.folded { opacity: 0.45; }
     .seat.empty {
-      background: rgba(15, 23, 42, 0.5); border: 1px dashed #475569; cursor: pointer; padding: 10px 6px;
+      background: rgba(15, 23, 42, 0.55); border: 1.5px dashed #475569; cursor: pointer; padding: 14px 8px;
     }
-    .seat.empty:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.15); }
-    .seat-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .seat-chips { font-size: 11px; color: #38bdf8; font-weight: 600; margin-top: 2px; }
-    .seat-bb { font-size: 9px; color: #94a3b8; }
-    .seat-cards { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+    .seat.empty:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); }
+    .seat-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-chips { font-size: 13px; color: #38bdf8; font-weight: 700; margin-top: 2px; }
+    .seat-bb { font-size: 11px; color: #94a3b8; }
+    .seat-cards { display: flex; justify-content: center; gap: 4px; margin-top: 5px; }
     .seat-bet {
-      position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; border: 1px solid #f59e0b; color: #fbbf24;
-      font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1.5px solid #f59e0b; color: #fbbf24;
+      font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; white-space: nowrap;
     }
     .dealer-btn {
-      position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 50%;
-      background: #facc15; color: #000; font-weight: 900; font-size: 11px;
-      display: flex; align-items: center; justify-content: center; border: 1px solid #000;
+      position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%;
+      background: #facc15; color: #000; font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; border: 1.5px solid #000;
     }
-    .rank-tag { font-size: 10px; color: #4ade80; font-weight: 700; margin-top: 2px; }
+    .rank-tag { font-size: 12px; color: #4ade80; font-weight: 800; margin-top: 3px; }
 
     footer {
-      height: 115px; background: #111b29; border-top: 1px solid #1e293b;
-      display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; gap: 12px;
+      min-height: 158px; background: #111b29; border-top: 1px solid #1e293b;
+      display: flex; justify-content: space-between; align-items: stretch; padding: 12px 18px; gap: 16px;
     }
     .log-box {
-      flex: 1; max-width: 440px; height: 100%; background: #0b131e; border: 1px solid #1e293b;
-      border-radius: 8px; padding: 6px 10px; overflow-y: auto; font-size: 11px; color: #94a3b8; line-height: 1.45;
+      flex: 1; max-width: 440px; max-height: 134px; background: #0b131e; border: 1px solid #1e293b;
+      border-radius: 10px; padding: 8px 12px; overflow-y: auto; font-size: 13px; color: #cbd5e1; line-height: 1.55;
     }
-    .action-panel { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 1; }
-    .action-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .action-panel { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 10px; flex: 1.4; }
+    .raise-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; }
+    .raise-controls input[type="range"] { width: 170px; height: 22px; }
+    .preset-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .preset-btn {
+      padding: 8px 12px; border-radius: 9px; border: 1px solid #475569;
+      background: #1e293b; color: #fde68a; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .preset-btn.step-btn { color: #93c5fd; }
+    .preset-btn.allin-btn { background: #7c2d12; border-color: #fb923c; color: #ffedd5; }
+    .action-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
     .act-btn {
-      padding: 10px 16px; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
+      padding: 13px 22px; border: none; border-radius: 12px; font-weight: 900; font-size: 16px; cursor: pointer;
     }
     .act-fold { background: #dc2626; color: #fff; }
     .act-call { background: #2563eb; color: #fff; }
     .act-raise { background: #16a34a; color: #fff; }
-    .raise-controls { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-    .raise-controls input[type="range"] { width: 120px; }
 
     #hostModal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 90;
-      align-items: center; justify-content: center; padding: 16px;
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 90;
+      align-items: center; justify-content: center; padding: 18px;
     }
     .modal-card {
-      background: #162232; border: 1px solid #334155; border-radius: 14px;
-      padding: 20px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto;
+      background: #162232; border: 1px solid #334155; border-radius: 16px;
+      padding: 24px; width: 100%; max-width: 470px; max-height: 88vh; overflow-y: auto;
     }
-    .modal-card h3 { margin-bottom: 12px; color: #facc15; }
+    .modal-card h3 { margin-bottom: 14px; color: #facc15; font-size: 19px; }
     .pool-summary {
-      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-      padding: 10px 12px; margin-bottom: 12px; font-size: 12px; line-height: 1.6;
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 14px; font-size: 14px; line-height: 1.6;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; gap: 8px; }
-    .row input[type="number"] { width: 110px; padding: 5px 8px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; gap: 10px; }
+    .row input[type="number"] { width: 125px; padding: 7px 10px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 8px; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -153,14 +162,17 @@
   <header>
     <div class="header-meta">
       <span class="badge" id="roomTitle">방: -</span>
-      <span id="blindInfo" style="color:#94a3b8;">2,000/5,000 (Ante 1,000)</span>
-      <span class="rake-badge" id="totalRakeBadge">🏦 누적 레이크: 0 (0핸드)</span>
+      <span id="blindInfo" style="color:#94a3b8; font-weight:700;">2,000/5,000 (Ante 1,000)</span>
+      <span class="rake-badge" id="totalRakeBadge" style="display:none;">🏦 누적 레이크: 0 (0핸드)</span>
+      <span id="autoStartTag" style="color:#4ade80; font-weight:700;">자동: ON</span>
       <span id="specInfo" style="color:#64748b;">관전: 0명</span>
     </div>
     <div class="top-btns">
       <button class="btn-sm" onclick="copyInviteLink()">🔗 링크 복사</button>
       <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">🚶 관전 전환</button>
       <button class="btn-sm primary" id="startHandBtn" style="display:none;" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
+      <button class="btn-sm pause" id="pauseBtn" style="display:none;" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
+      <button class="btn-sm stop" id="stopBtn" style="display:none;" onclick="socket.emit('hostStopTable')">⏹ 정지</button>
       <button class="btn-sm warn" id="hostModalBtn" style="display:none;" onclick="openHostModal()">👑 방장 관리</button>
     </div>
   </header>
@@ -171,7 +183,7 @@
         <div class="pot-display" id="potDisplay">POT: 0</div>
         <div class="rake-hint" id="rakeHint">Rake 5% · Max Cap 35,000</div>
         <div class="community-cards" id="communityCards"></div>
-        <div id="stageText" style="font-size:11px; color:#a7f3d0; font-weight:700;">WAITING</div>
+        <div id="stageText" style="font-size:13px; color:#a7f3d0; font-weight:800;">WAITING</div>
       </div>
     </div>
   </main>
@@ -179,7 +191,7 @@
   <footer>
     <div class="log-box" id="logBox"></div>
     <div class="action-panel" id="actionPanel">
-      <div style="font-size:13px; color:#94a3b8;" id="statusHint">빈 좌석을 클릭해 착석하거나 관전 모드로 진행을 지켜보세요.</div>
+      <div style="font-size:15px; color:#94a3b8;" id="statusHint">빈 좌석을 클릭해 착석하거나 관전 모드로 진행을 지켜보세요.</div>
     </div>
   </footer>
 
@@ -198,12 +210,16 @@
       <div class="row"><span>레이크 상한 (Max Cap)</span><input type="number" id="setRakeCap" value="35000" /></div>
       <div class="row">
         <span>No Flop No Drop (프리플랍 면제)</span>
-        <input type="checkbox" id="setNoFlopNoDrop" checked style="width:18px; height:18px;" />
+        <input type="checkbox" id="setNoFlopNoDrop" checked style="width:20px; height:20px;" />
+      </div>
+      <div class="row">
+        <span>자동 핸드 시작 (3.5초 후)</span>
+        <input type="checkbox" id="setAutoStart" checked style="width:20px; height:20px;" />
       </div>
       <button class="btn-sm primary" style="width:100%; margin-bottom:14px;" onclick="saveHostSettings()">설정 저장</button>
 
       <hr style="border-color:#334155; margin-bottom:12px;" />
-      <div style="font-size:13px; font-weight:700; margin-bottom:8px;">착석 플레이어 리바이 / 자리 비우기</div>
+      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">착석 플레이어 리바이 / 자리 비우기</div>
       <div id="hostPlayerList"></div>
       <button class="btn-sm" style="width:100%; margin-top:12px;" onclick="closeHostModal()">닫기</button>
     </div>
@@ -212,6 +228,7 @@
   <script>
     const socket = io();
     let latestState = null;
+    const STEP_UNIT = 5000;
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('room')) {
@@ -239,7 +256,7 @@
       const isRed = c.suit === 'h' || c.suit === 'd';
       return `<div class="card ${mini ? 'mini' : ''} ${isRed ? 'red' : ''}">
         <div>${c.rank}</div>
-        <div style="font-size:${mini ? '11px' : '14px'}; line-height:1;">${SUIT_ICON[c.suit]}</div>
+        <div style="font-size:${mini ? '14px' : '18px'}; line-height:1;">${SUIT_ICON[c.suit]}</div>
       </div>`;
     }
 
@@ -263,15 +280,38 @@
       latestState = state;
       document.getElementById('roomTitle').textContent = `방: ${state.id}`;
       document.getElementById('blindInfo').textContent = `${state.sb.toLocaleString()}/${state.bb.toLocaleString()} (Ante ${state.ante.toLocaleString()})`;
-      document.getElementById('totalRakeBadge').textContent = `🏦 누적 레이크: ${state.totalRakeCollected.toLocaleString()} (${state.handCount}핸드)`;
       document.getElementById('specInfo').textContent = `관전: ${state.spectatorCount}명`;
       document.getElementById('potDisplay').textContent = `POT: ${state.pot.toLocaleString()}`;
       document.getElementById('rakeHint').textContent = `Rake ${state.rakePercent}% · Max Cap ${state.rakeCap.toLocaleString()}`;
       document.getElementById('stageText').textContent = state.stage;
 
+      const autoTag = document.getElementById('autoStartTag');
+      if (!state.autoStartNextHand) {
+        autoTag.textContent = '자동: OFF';
+        autoTag.style.color = '#f87171';
+      } else if (state.autoStartPaused) {
+        autoTag.textContent = '자동: PAUSED';
+        autoTag.style.color = '#c4b5fd';
+      } else {
+        autoTag.textContent = '자동: ON';
+        autoTag.style.color = '#4ade80';
+      }
+
+      const rakeBadge = document.getElementById('totalRakeBadge');
+      if (state.isHost) {
+        rakeBadge.style.display = 'inline-block';
+        rakeBadge.textContent = `🏦 누적 레이크: ${state.totalRakeCollected.toLocaleString()} (${state.handCount}핸드)`;
+      } else {
+        rakeBadge.style.display = 'none';
+      }
+
       const mySeatIdx = state.seats.findIndex(p => p && p.id === state.myId);
       document.getElementById('standBtn').style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
       document.getElementById('startHandBtn').style.display = state.isHost ? 'inline-block' : 'none';
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.style.display = state.isHost ? 'inline-block' : 'none';
+      pauseBtn.textContent = state.autoStartPaused ? '▶ 재개' : '⏸ 푸시';
+      document.getElementById('stopBtn').style.display = state.isHost ? 'inline-block' : 'none';
       document.getElementById('hostModalBtn').style.display = state.isHost ? 'inline-block' : 'none';
 
       const commEl = document.getElementById('communityCards');
@@ -292,7 +332,7 @@
 
         if (!p) {
           seatDiv.className = 'seat empty';
-          seatDiv.innerHTML = `<div style="font-size:11px; color:#94a3b8;">+ ${realSeatIdx + 1}번 착석</div>`;
+          seatDiv.innerHTML = `<div style="font-size:13px; color:#94a3b8; font-weight:700;">+ ${realSeatIdx + 1}번 착석</div>`;
           if (mySeatIdx === -1) {
             seatDiv.onclick = () => socket.emit('sitDown', realSeatIdx);
           }
@@ -325,26 +365,35 @@
     function renderActionPanel(state, mySeatIdx) {
       const panel = document.getElementById('actionPanel');
       if (mySeatIdx === -1) {
-        panel.innerHTML = `<div style="font-size:13px; color:#38bdf8;">👀 현재 관전 모드입니다. 빈 좌석을 눌러 앉거나 방장 권한으로 진행할 수 있습니다.</div>`;
+        panel.innerHTML = `<div style="font-size:15px; color:#38bdf8; font-weight:700;">👀 현재 관전 모드입니다. 빈 좌석을 눌러 앉거나 방장 권한으로 진행할 수 있습니다.</div>`;
         return;
       }
 
       const me = state.seats[mySeatIdx];
       if (state.turnSeat !== mySeatIdx) {
-        panel.innerHTML = `<div style="font-size:13px; color:#94a3b8;">다른 플레이어의 액션을 기다리는 중...</div>`;
+        panel.innerHTML = `<div style="font-size:15px; color:#94a3b8; font-weight:700;">다른 플레이어의 액션을 기다리는 중...</div>`;
         return;
       }
 
       const toCall = Math.max(0, state.currentBet - me.bet);
-      const minTotal = Math.min(me.chips + me.bet, state.currentBet + state.minRaise);
       const maxTotal = me.chips + me.bet;
+      const minTotal = Math.min(maxTotal, state.currentBet + state.minRaise);
+
+      const thirdPotTotal = clampRaise(Math.round((state.pot * (1 / 3) + me.bet) / STEP_UNIT) * STEP_UNIT, minTotal, maxTotal);
+      const threeQuarterPotTotal = clampRaise(Math.round((state.pot * (3 / 4) + me.bet) / STEP_UNIT) * STEP_UNIT, minTotal, maxTotal);
 
       panel.innerHTML = `
         <div class="raise-controls">
-          <span>레이즈 금액: <strong id="raiseValText" style="color:#4ade80;">${minTotal.toLocaleString()}</strong></span>
-          <input type="range" id="raiseSlider" min="${minTotal}" max="${maxTotal}" step="${state.ante || state.sb}" value="${minTotal}"
-            oninput="document.getElementById('raiseValText').textContent = Number(this.value).toLocaleString()" />
-          <button class="btn-sm" onclick="setAllIn(${maxTotal})">올인</button>
+          <button class="preset-btn step-btn" onclick="stepRaise(-${STEP_UNIT})">-5,000</button>
+          <input type="range" id="raiseSlider" min="${minTotal}" max="${maxTotal}" step="${STEP_UNIT}" value="${minTotal}"
+            oninput="syncRaiseLabel(this.value)" />
+          <button class="preset-btn step-btn" onclick="stepRaise(${STEP_UNIT})">+5,000</button>
+          <span>금액: <strong id="raiseValText" style="color:#4ade80; font-size:16px;">${minTotal.toLocaleString()}</strong></span>
+        </div>
+        <div class="preset-btns">
+          <button class="preset-btn" onclick="setRaiseAmount(${thirdPotTotal})">1/3 팟</button>
+          <button class="preset-btn" onclick="setRaiseAmount(${threeQuarterPotTotal})">3/4 팟</button>
+          <button class="preset-btn allin-btn" onclick="setRaiseAmount(${maxTotal})">올인</button>
         </div>
         <div class="action-btns">
           <button class="act-btn act-fold" onclick="sendAction('FOLD')">폴드</button>
@@ -354,22 +403,40 @@
       `;
     }
 
-    function setAllIn(maxVal) {
+    function clampRaise(val, minVal, maxVal) {
+      return Math.max(minVal, Math.min(maxVal, val));
+    }
+
+    function syncRaiseLabel(val) {
+      const el = document.getElementById('raiseValText');
+      if (el) el.textContent = Number(val).toLocaleString();
+    }
+
+    function setRaiseAmount(val) {
       const slider = document.getElementById('raiseSlider');
-      if (slider) {
-        slider.value = maxVal;
-        document.getElementById('raiseValText').textContent = maxVal.toLocaleString();
-      }
+      if (!slider) return;
+      const minVal = Number(slider.min);
+      const maxVal = Number(slider.max);
+      const next = clampRaise(Number(val), minVal, maxVal);
+      slider.value = next;
+      syncRaiseLabel(next);
+    }
+
+    function stepRaise(delta) {
+      const slider = document.getElementById('raiseSlider');
+      if (!slider) return;
+      setRaiseAmount(Number(slider.value) + delta);
     }
 
     function sendAction(type) { socket.emit('action', { type }); }
     function sendRaise() {
-      const val = Number(document.getElementById('raiseSlider').value);
+      const slider = document.getElementById('raiseSlider');
+      const val = slider ? Number(slider.value) : 0;
       socket.emit('action', { type: 'RAISE', amount: val });
     }
 
     function openHostModal() {
-      if (!latestState) return;
+      if (!latestState || !latestState.isHost) return;
       document.getElementById('setSb').value = latestState.sb;
       document.getElementById('setBb').value = latestState.bb;
       document.getElementById('setAnte').value = latestState.ante;
@@ -377,6 +444,7 @@
       document.getElementById('setRakePercent').value = latestState.rakePercent;
       document.getElementById('setRakeCap').value = latestState.rakeCap;
       document.getElementById('setNoFlopNoDrop').checked = latestState.noFlopNoDrop;
+      document.getElementById('setAutoStart').checked = latestState.autoStartNextHand;
       renderHostModalContent(latestState);
       document.getElementById('hostModal').style.display = 'flex';
     }
@@ -393,7 +461,7 @@
         div.className = 'row';
         div.innerHTML = `
           <span>${idx + 1}번 ${p.name} (${p.chips.toLocaleString()})</span>
-          <div style="display:flex; gap:4px;">
+          <div style="display:flex; gap:6px;">
             <button class="btn-sm primary" onclick="socket.emit('hostRebuy', { seatIdx: ${idx} })">+리바이</button>
             <button class="btn-sm" onclick="socket.emit('hostKick', ${idx})">비우기</button>
           </div>
@@ -412,7 +480,8 @@
         startingChips: document.getElementById('setChips').value,
         rakePercent: document.getElementById('setRakePercent').value,
         rakeCap: document.getElementById('setRakeCap').value,
-        noFlopNoDrop: document.getElementById('setNoFlopNoDrop').checked
+        noFlopNoDrop: document.getElementById('setNoFlopNoDrop').checked,
+        autoStartNextHand: document.getElementById('setAutoStart').checked
       });
       closeHostModal();
     }
