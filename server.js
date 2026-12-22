@@ -102,6 +102,10 @@ function getOrCreateRoom(roomId) {
       showdownDelayMs: 4000,
       autoStartTimer: null,
       nextHandAt: 0,
+      turnDurationMs: 15000,
+      turnTimer: null,
+      turnDeadline: 0,
+      revealedCommunityCount: 0,
       totalRakeCollected: 0,
       handCount: 0,
       seats: Array(10).fill(null),
@@ -129,10 +133,44 @@ function clearAutoStartTimer(room) {
   room.nextHandAt = 0;
 }
 
+function clearTurnTimer(room) {
+  if (room.turnTimer) {
+    clearTimeout(room.turnTimer);
+    room.turnTimer = null;
+  }
+  room.turnDeadline = 0;
+}
+
+function startTurnTimer(room) {
+  clearTurnTimer(room);
+  if (room.turnSeat === -1 || room.stage === 'WAITING' || room.stage === 'SHOWDOWN') return;
+  const activeSeat = room.turnSeat;
+  const activePlayer = room.seats[activeSeat];
+  if (!activePlayer) return;
+
+  room.turnDeadline = Date.now() + room.turnDurationMs;
+  room.turnTimer = setTimeout(() => {
+    room.turnTimer = null;
+    room.turnDeadline = 0;
+    const current = room.seats[activeSeat];
+    if (!current || current.id !== activePlayer.id || room.turnSeat !== activeSeat) return;
+
+    const toCall = room.currentBet - current.bet;
+    if (toCall === 0) {
+      current.acted = true;
+    } else {
+      current.folded = true;
+      current.acted = true;
+    }
+    advanceStageOrTurn(room);
+  }, room.turnDurationMs);
+}
+
 function scheduleShowdownNextHand(room) {
   clearAutoStartTimer(room);
   if (!room.autoStartNextHand || room.autoStartPaused) return;
-  const readyCount = room.seats.filter(p => p && p.chips > 0).length;
+  clearTurnTimer(room);
+  const readyCount = room.seats.filter(p => p && p.chips > 0 && !p.away).length;
   if (readyCount < 2) return;
 
   room.nextHandAt = Date.now() + room.showdownDelayMs;
@@ -174,7 +212,7 @@ function startHand(room) {
 
   const readySeats = [];
   for (let i = 0; i < 10; i++) {
-    if (room.seats[i] && room.seats[i].chips > 0) readySeats.push(i);
+    if (room.seats[i] && room.seats[i].chips > 0 && !room.seats[i].away) readySeats.push(i);
   }
   if (readySeats.length < 2) {
     room.stage = 'WAITING';
@@ -187,6 +225,7 @@ function startHand(room) {
   room.communityCards = [];
   room.pot = 0;
   room.stage = 'PREFLOP';
+  room.revealedCommunityCount = 0;
   room.currentBet = room.bb;
   room.minRaise = room.bb;
 
@@ -225,6 +264,7 @@ function startHand(room) {
   postBlind(room, bbSeat, room.bb, 'BB');
 
   room.turnSeat = getNextOccupiedSeat(room, bbSeat, p => p.inHand && !p.allIn);
+  startTurnTimer(room);
   broadcastRoom(room);
 }
 
@@ -263,6 +303,8 @@ function advanceStageOrTurn(room) {
     room.pot = 0;
     room.stage = 'SHOWDOWN';
     room.turnSeat = -1;
+    clearTurnTimer(room);
+    room.revealedCommunityCount = room.communityCards.length;
     scheduleShowdownNextHand(room);
     broadcastRoom(room);
     return;
@@ -288,29 +330,36 @@ function advanceStageOrTurn(room) {
     if (room.stage === 'PREFLOP') {
       room.stage = 'FLOP';
       room.communityCards.push(room.deck.pop(), room.deck.pop(), room.deck.pop());
+      room.revealedCommunityCount = 3;
     } else if (room.stage === 'FLOP') {
       room.stage = 'TURN';
       room.communityCards.push(room.deck.pop());
+      room.revealedCommunityCount = 4;
     } else if (room.stage === 'TURN') {
       room.stage = 'RIVER';
       room.communityCards.push(room.deck.pop());
+      room.revealedCommunityCount = 5;
     } else if (room.stage === 'RIVER') {
       resolveShowdown(room);
       return;
     }
 
     room.turnSeat = getNextOccupiedSeat(room, room.dealerSeat, p => p.inHand && !p.folded && !p.allIn);
+    startTurnTimer(room);
     broadcastRoom(room);
     return;
   }
 
   room.turnSeat = getNextOccupiedSeat(room, room.turnSeat, p => p.inHand && !p.folded && !p.allIn);
+  startTurnTimer(room);
   broadcastRoom(room);
 }
 
 function resolveShowdown(room) {
   room.stage = 'SHOWDOWN';
   room.turnSeat = -1;
+  clearTurnTimer(room);
+  room.revealedCommunityCount = room.communityCards.length;
 
   const contenders = [];
   for (let i = 0; i < 10; i++) {
@@ -389,6 +438,7 @@ function broadcastRoom(room) {
         inHand: p.inHand,
         folded: p.folded,
         allIn: p.allIn,
+        away: Boolean(p.away),
         handRank: p.handRank,
         lastWin: p.lastWin || 0,
         hand: showCards ? p.hand : (p.inHand && !p.folded ? [{ hidden: true }, { hidden: true }] : [])
@@ -426,6 +476,9 @@ function broadcastRoom(room) {
       stage: room.stage,
       dealerSeat: room.dealerSeat,
       turnSeat: room.turnSeat,
+      turnDeadline: room.turnDeadline,
+      turnDurationMs: room.turnDurationMs,
+      revealedCommunityCount: room.revealedCommunityCount,
       currentBet: room.currentBet,
       minRaise: room.minRaise
     });
@@ -511,6 +564,7 @@ io.on('connection', (socket) => {
       inHand: false,
       folded: false,
       allIn: false,
+      away: false,
       acted: false,
       hand: [],
       handRank: '',
@@ -559,13 +613,17 @@ io.on('connection', (socket) => {
     if (seatIdx === -1) return;
 
     const p = room.seats[seatIdx];
-    room.seats[seatIdx] = null;
+    p.away = !p.away;
 
-    if (room.stage !== 'WAITING' && room.stage !== 'SHOWDOWN' && p.inHand && !p.folded) {
-      advanceStageOrTurn(room);
-    } else {
-      broadcastRoom(room);
+    if (p.away && room.stage !== 'WAITING' && room.stage !== 'SHOWDOWN' && p.inHand && !p.folded) {
+      p.folded = true;
+      p.acted = true;
+      if (room.turnSeat === seatIdx) {
+        advanceStageOrTurn(room);
+        return;
+      }
     }
+    broadcastRoom(room);
   });
 
   socket.on('action', ({ type, amount }) => {
@@ -573,6 +631,7 @@ io.on('connection', (socket) => {
     if (!room || room.turnSeat === -1) return;
     const p = room.seats[room.turnSeat];
     if (!p || p.id !== socket.id) return;
+    clearTurnTimer(room);
 
     if (type === 'FOLD') {
       p.folded = true;
