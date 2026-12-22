@@ -432,6 +432,21 @@ function resolveShowdown(room) {
   broadcastRoom(room);
 }
 
+function getUpcomingBoard(room) {
+  if (!room || room.stage === 'WAITING' || room.stage === 'SHOWDOWN') return [];
+  const currentCount = Array.isArray(room.communityCards) ? room.communityCards.length : 0;
+  const needed = Math.max(0, 5 - currentCount);
+  if (needed === 0 || !Array.isArray(room.deck) || room.deck.length < needed) return [];
+  const nextCards = room.deck.slice(-needed).reverse();
+  const labels = ['F1', 'F2', 'F3', 'T', 'R'];
+  return nextCards.map((c, idx) => ({
+    rank: c.rank,
+    suit: c.suit,
+    val: c.val,
+    slot: labels[currentCount + idx] || ''
+  }));
+}
+
 function broadcastRoom(room) {
   const socketIds = new Set([
     ...Object.keys(room.players),
@@ -506,6 +521,7 @@ function broadcastRoom(room) {
       allFoldWin: Boolean(room.allFoldWin),
       canRabbitHunt: room.stage === 'SHOWDOWN' && Array.isArray(room.rabbitCards) && room.rabbitCards.length > 0 && room.communityCards.length < 5,
       rabbitHuntedCount: room.rabbitHuntedCount || 0,
+      upcomingBoard: isHost ? getUpcomingBoard(room) : null,
       currentBet: room.currentBet,
       minRaise: room.minRaise
     });
