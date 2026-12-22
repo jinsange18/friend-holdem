@@ -96,7 +96,9 @@
       background: transparent; border: none; padding: 0; text-align: center; transition: 0.2s; z-index: 10;
     }
     .seat.active-turn { border-color: #facc15; box-shadow: 0 0 22px rgba(250, 204, 21, 0.85); }
-    .seat.folded { opacity: 0.45; }
+    .seat.folded { opacity: 0.85; }
+    .seat.folded .seat-header { opacity: 0.55; }
+    .seat.folded .card { filter: brightness(0.42) contrast(0.9); }
     .seat.empty {
       background: rgba(15, 23, 42, 0.6); border: 1.5px dashed #475569; cursor: pointer; padding: 16px 8px;
     }
@@ -596,10 +598,16 @@
           const isTurn = state.turnSeat === realSeatIdx;
           seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''}`;
           seatDiv.innerHTML = `
+            ${p.bet > 0 ? `<div class="seat-bet-chip" style="margin-top:0; margin-bottom:5px;">BET ${p.bet.toLocaleString()}</div>` : ''}
             <div class="seat-cards-wrap" style="margin-top:0;">
               <div style="position:relative; display:inline-flex; justify-content:center;">
                 ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
-                <div class="seat-cards" style="margin-top:0;">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
+                <div class="seat-cards" style="margin-top:0;">${
+  (p.hand && p.hand.length > 0
+    ? p.hand
+    : (p.inHand && p.folded ? [{ hidden: true }, { hidden: true }] : [])
+  ).map(c => renderCard(c, true)).join('')
+}</div>
               </div>
               ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
             </div>
@@ -609,7 +617,6 @@
               ${p.away ? '<div class="away-tag">💤 부재중 (다음 핸드 스킵)</div>' : ''}
             </div>
             ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
-            ${p.bet > 0 ? `<div class="seat-bet-chip">BET ${p.bet.toLocaleString()}</div>` : ''}
           `;
         }
         felt.appendChild(seatDiv);
@@ -697,9 +704,28 @@
       if (!slider) return;
       setRaiseAmount(Number(slider.value) + delta);
     }
-    function sendAction(type) { socket.emit('action', { type }); }
+    function playActionSound(type, isCheck = false) {
+      if (type === 'FOLD') {
+        playNoiseBurst(0.08, 1100, 0.14, 1.4);
+      } else if (type === 'CALL') {
+        if (isCheck) {
+          playNoiseBurst(0.04, 720, 0.16, 2.2);
+        } else {
+          playChipSound();
+        }
+      } else if (type === 'RAISE') {
+        playChipSound();
+        setTimeout(() => playChipSound(), 90);
+      }
+    }
+    function sendAction(type) {
+      const isCheck = type === 'CALL' && latestState && latestState.currentBet === 0;
+      playActionSound(type, isCheck);
+      socket.emit('action', { type });
+    }
     function sendRaise() {
       const slider = document.getElementById('raiseSlider');
+      playActionSound('RAISE', false);
       socket.emit('action', { type: 'RAISE', amount: slider ? Number(slider.value) : 0 });
     }
 
