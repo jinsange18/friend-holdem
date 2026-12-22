@@ -77,7 +77,8 @@
     .card {
       width: 76px; height: 108px; background: #ffffff; border-radius: 11px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 26px; box-shadow: 0 6px 14px rgba(0,0,0,0.55); user-select: none;
+      font-weight: 950; font-size: 34px; line-height: 1.02; letter-spacing: -1px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.55); user-select: none;
       border: 2px solid #e2e8f0;
     }
     .card.suit-s { color: #0f172a; } /* 스페이드: 블랙 */
@@ -88,7 +89,7 @@
       background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 7px, #1e3a8a 7px, #1e3a8a 14px);
       border: 2px solid #93c5fd;
     }
-    .card.mini { width: 54px; height: 78px; font-size: 19px; border-radius: 8px; }
+    .card.mini { width: 54px; height: 78px; font-size: 25px; line-height: 1.0; letter-spacing: -0.8px; border-radius: 8px; }
 
     .seat {
       position: absolute; width: 162px; transform: translate(-50%, -50%);
@@ -333,36 +334,83 @@
       if (soundEnabled) playTone(660, 0.08, 'sine');
     }
 
-    function playTone(freq, duration = 0.1, type = 'triangle', gainVal = 0.08) {
-      if (!soundEnabled) return;
+    function ensureAudioCtx() {
+      if (!soundEnabled) return null;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
+        return audioCtx;
+      } catch (e) { return null; }
+    }
+
+    function playNoiseBurst(duration = 0.06, filterFreq = 1800, gainVal = 0.12, q = 1.2) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const sampleCount = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.35));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+      filter.Q.setValueAtTime(q, ctx.currentTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.05) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(gainVal, ctx.currentTime + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration + 0.01);
     }
 
     function playCardDealSound() {
-      playTone(520, 0.055, 'triangle', 0.07);
+      // 카드가 펠트 위를 스치며 착 내려앉는 소리
+      playNoiseBurst(0.075, 2400, 0.18, 0.9);
+      playTone(210, 0.045, 'sine', 0.03);
     }
 
     function playChipSound() {
-      playTone(880, 0.06, 'sine', 0.06);
-      setTimeout(() => playTone(1120, 0.07, 'sine', 0.05), 45);
+      // 클레이 칩이 부딪히는 카지노 클랙 소리
+      const offsets = [0, 32, 68];
+      const freqs = [2950, 3420, 3890];
+      offsets.forEach((ms, i) => {
+        setTimeout(() => {
+          playNoiseBurst(0.026, freqs[i], 0.16, 6.5);
+          playTone(freqs[i], 0.032, 'triangle', 0.025);
+        }, ms);
+      });
     }
 
     function playTurnAlertSound() {
-      playTone(740, 0.09, 'square', 0.04);
-      setTimeout(() => playTone(980, 0.12, 'square', 0.04), 110);
+      // 카지노 딜러/룸 차임벨 느낌의 부드러운 더블 딩
+      playTone(1318.5, 0.24, 'sine', 0.045);
+      playTone(2637, 0.12, 'sine', 0.015);
+      setTimeout(() => {
+        playTone(1760, 0.3, 'sine', 0.04);
+      }, 145);
     }
 
     function setMode(mode) {
@@ -409,7 +457,7 @@
       if (c.hidden) return `<div class="card ${mini ? 'mini' : ''} hidden"></div>`;
       return `<div class="card ${mini ? 'mini' : ''} suit-${c.suit}">
         <div>${formatRank(c.rank)}</div>
-        <div style="font-size:${mini ? '18px' : '24px'}; line-height:1;">${SUIT_ICON[c.suit]}</div>
+        <div style="font-size:${mini ? '27px' : '38px'}; line-height:1; margin-top:1px;">${SUIT_ICON[c.suit]}</div>
       </div>`;
     }
 
@@ -505,8 +553,8 @@
         lastHandCount = state.handCount;
       }
       if (state.stage === 'SHOWDOWN' && lastStage !== 'SHOWDOWN') {
-        playTone(587, 0.12, 'triangle', 0.08);
-        setTimeout(() => playTone(880, 0.22, 'triangle', 0.08), 120);
+        playChipSound();
+        setTimeout(() => playTone(1046.5, 0.28, 'sine', 0.04), 110);
       }
       if (mySeatIdx !== -1 && state.turnSeat === mySeatIdx && (lastTurnSeat !== mySeatIdx || state.handCount !== lastHandCount)) {
         playTurnAlertSound();
@@ -546,21 +594,22 @@
           }
         } else {
           const isTurn = state.turnSeat === realSeatIdx;
-          const bbCount = state.bb > 0 ? (p.chips / state.bb).toFixed(1) : '0';
           seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''}`;
           seatDiv.innerHTML = `
-            <div class="seat-header">
-              ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
+            <div class="seat-cards-wrap" style="margin-top:0;">
+              <div style="position:relative; display:inline-flex; justify-content:center;">
+                ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
+                <div class="seat-cards" style="margin-top:0;">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
+              </div>
+              ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
+            </div>
+            <div class="seat-header" style="margin-top:6px;">
               <div class="seat-name">${p.name}</div>
-              <div class="seat-chips">${p.chips.toLocaleString()} <span class="seat-bb">(${bbCount}BB)</span></div>
+              <div class="seat-chips">${p.chips.toLocaleString()}</div>
               ${p.away ? '<div class="away-tag">💤 부재중 (다음 핸드 스킵)</div>' : ''}
             </div>
-            <div class="seat-cards-wrap">
-              <div class="seat-cards">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
-              ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
-              ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
-              ${p.bet > 0 ? `<div class="seat-bet-chip">BET ${p.bet.toLocaleString()}</div>` : ''}
-            </div>
+            ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
+            ${p.bet > 0 ? `<div class="seat-bet-chip">BET ${p.bet.toLocaleString()}</div>` : ''}
           `;
         }
         felt.appendChild(seatDiv);
@@ -598,8 +647,16 @@
       const toCall = Math.max(0, state.currentBet - me.bet);
       const maxTotal = me.chips + me.bet;
       const minTotal = Math.min(maxTotal, state.currentBet + state.minRaise);
-      const thirdPotTotal = clampRaise(Math.round((state.pot * (1 / 3) + me.bet) / STEP_UNIT) * STEP_UNIT, minTotal, maxTotal);
-      const threeQuarterPotTotal = clampRaise(Math.round((state.pot * (3 / 4) + me.bet) / STEP_UNIT) * STEP_UNIT, minTotal, maxTotal);
+      const potBase = Math.max(0, state.pot);
+      const calcPotTarget = (ratio) => clampRaise(
+        Math.round((state.currentBet + potBase * ratio) / STEP_UNIT) * STEP_UNIT,
+        minTotal,
+        maxTotal
+      );
+      const ratio1_3Total = calcPotTarget(1 / 3);
+      const ratio1_2Total = calcPotTarget(1 / 2);
+      const ratio3_4Total = calcPotTarget(3 / 4);
+      const potTotal = calcPotTarget(1);
 
       panel.innerHTML = `
         <div class="raise-controls">
@@ -609,9 +666,11 @@
           <span>금액: <strong id="raiseValText" style="color:#4ade80; font-size:16px;">${minTotal.toLocaleString()}</strong></span>
         </div>
         <div class="preset-btns">
-          <button class="preset-btn" onclick="setRaiseAmount(${thirdPotTotal})">1/3 팟</button>
-          <button class="preset-btn" onclick="setRaiseAmount(${threeQuarterPotTotal})">3/4 팟</button>
-          <button class="preset-btn allin-btn" onclick="setRaiseAmount(${maxTotal})">올인</button>
+          <button class="preset-btn" onclick="setRaiseAmount(${ratio1_3Total}); playChipSound();">3/1</button>
+          <button class="preset-btn" onclick="setRaiseAmount(${ratio1_2Total}); playChipSound();">2/1</button>
+          <button class="preset-btn" onclick="setRaiseAmount(${ratio3_4Total}); playChipSound();">4/3</button>
+          <button class="preset-btn" onclick="setRaiseAmount(${potTotal}); playChipSound();">팟</button>
+          <button class="preset-btn allin-btn" onclick="setRaiseAmount(${maxTotal}); playChipSound();">올인</button>
         </div>
         <div class="action-btns">
           <button class="act-btn act-fold" onclick="sendAction('FOLD')">폴드</button>
