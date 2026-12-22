@@ -1258,8 +1258,8 @@
   <div class="pn-drawer" id="optionsDrawer">
     <div class="pn-drawer-title">⚙️ 테이블 옵션</div>
     <button class="btn-sm" onclick="copyInviteLink()">🔗 초대 링크 복사</button>
-    <button class="btn-sm" onclick="openLogLedgerModal('LOG')">📜 로그 / 렛저 보기</button>
-    <button class="btn-sm primary" onclick="downloadLogs()">⬇ 핸드 로그 다운로드</button>
+    <button class="btn-sm" id="drawerLogBtn" style="display:none;" onclick="openLogLedgerModal('LOG')">📜 로그 / 렛저 보기</button>
+    <button class="btn-sm primary" id="drawerDownloadLogBtn" style="display:none;" onclick="downloadLogs()">⬇ 핸드 로그 다운로드</button>
     <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">💤 자리 비우기</button>
     <button class="btn-sm primary" id="startHandBtn" style="display:none;" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
     <button class="btn-sm pause" id="pauseBtn" style="display:none;" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
@@ -1282,10 +1282,7 @@
         <div id="stageText" style="display:none;">WAITING</div>
         <div class="pot-breakdown-box" id="potBreakdownBox"></div>
         <div class="host-preview-board" id="hostPreviewBoard"></div>
-        <div style="margin-top:6px; text-align:center;">
-          <div class="pn-watermark-sub">POWERED BY</div>
-          <div class="pn-watermark-main">POKER NOW</div>
-        </div>
+
       </div>
     </div>
   </main>
@@ -1293,11 +1290,11 @@
   <footer>
     <div class="chat-wrap">
       <div class="pn-log-strip">
-        <span class="pn-log-link" id="tabLogBtn" onclick="openLogLedgerModal('LOG')" style="background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:4px; color:#fde68a;">📜 LOG / LEDGER</span>
+        <span class="pn-log-link" id="tabLogBtn" onclick="openLogLedgerModal('LOG')" style="display:none; background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:4px; color:#fde68a;">📜 LOG / LEDGER</span>
         <span class="pn-log-link" id="tabChatBtn" onclick="switchChatTab('CHAT')" style="background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:4px; color:#60a5fa;">💬 CHAT</span>
-        <span class="pn-log-link" onclick="downloadLogs('TXT')" style="background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.4); padding:2px 8px; border-radius:4px; color:#86efac;">⬇ 로그 다운로드</span>
+        <span class="pn-log-link" id="stripDownloadLogBtn" onclick="downloadLogs('TXT')" style="display:none; background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.4); padding:2px 8px; border-radius:4px; color:#86efac;">⬇ 로그 다운로드</span>
       </div>
-      <div class="pn-promo-line">Like <strong>POKER NOW</strong>? Try <a href="#" onclick="event.preventDefault(); openHostModal();">HOST PANEL</a></div>
+      <div class="pn-promo-line" id="hostPanelPromoLine" style="display:none;"><a href="#" onclick="event.preventDefault(); openHostModal();">👑 HOST PANEL</a></div>
       <div class="chat-messages" id="chatBox"></div>
       <div class="chat-row" id="chatInputRow" style="display:flex;">
         <input id="chatInput" type="text" placeholder="Click on the balloon and send a message!" maxlength="160" onkeydown="if(event.key==='Enter') sendChat()" />
@@ -1410,6 +1407,7 @@
     let activeModalTab = 'LOG';
 
     function openLogLedgerModal(tab = 'LOG') {
+      if (!latestState || !latestState.isHost) return;
       activeModalTab = tab;
       document.getElementById('logLedgerModal').style.display = 'flex';
       renderLogLedgerModal();
@@ -1492,7 +1490,7 @@
     }
 
     function downloadLogs() {
-      if (!latestState) return;
+      if (!latestState || !latestState.isHost) return;
       const logs = latestState.handLogs || [];
       const roomId = latestState.id || 'friends';
       const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
@@ -1505,7 +1503,7 @@
     }
 
     function downloadLedgerCsv() {
-      if (!latestState) return;
+      if (!latestState || !latestState.isHost) return;
       const roomId = latestState.id || 'friends';
       const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
       const defaultBuyin = Number(latestState.startingChips) || 500000;
@@ -1526,6 +1524,7 @@
     }
 
     function switchChatTab(tab) {
+      if (tab === 'LOG' && (!latestState || !latestState.isHost)) return;
       activeChatTab = tab;
       document.getElementById('tabChatBtn').classList.toggle('active', tab === 'CHAT');
       document.getElementById('tabLogBtn').classList.toggle('active', tab === 'LOG');
@@ -1861,6 +1860,23 @@
         standBtn.textContent = state.seats[mySeatIdx].away ? '✅ 자리 복귀' : '💤 자리 비우기';
       }
       document.getElementById('startHandBtn').style.display = state.isHost ? 'inline-block' : 'none';
+      const canSeeLog = Boolean(state.isHost);
+      const tabLogEl = document.getElementById('tabLogBtn');
+      const stripDlEl = document.getElementById('stripDownloadLogBtn');
+      const drawerLogEl = document.getElementById('drawerLogBtn');
+      const drawerDlEl = document.getElementById('drawerDownloadLogBtn');
+      if (tabLogEl) tabLogEl.style.display = canSeeLog ? 'inline-block' : 'none';
+      if (stripDlEl) stripDlEl.style.display = canSeeLog ? 'inline-block' : 'none';
+      if (drawerLogEl) drawerLogEl.style.display = canSeeLog ? 'block' : 'none';
+      if (drawerDlEl) drawerDlEl.style.display = canSeeLog ? 'block' : 'none';
+      const hostPromoEl = document.getElementById('hostPanelPromoLine');
+      if (hostPromoEl) hostPromoEl.style.display = canSeeLog ? 'block' : 'none';
+      if (!canSeeLog && activeChatTab === 'LOG') {
+        activeChatTab = 'CHAT';
+        document.getElementById('tabChatBtn').classList.add('active');
+        document.getElementById('tabLogBtn').classList.remove('active');
+        document.getElementById('chatInputRow').style.display = 'flex';
+      }
       const pauseBtn = document.getElementById('pauseBtn');
       pauseBtn.style.display = state.isHost ? 'inline-block' : 'none';
       pauseBtn.textContent = state.autoStartPaused ? '▶ 재개' : '⏸ 푸시';
