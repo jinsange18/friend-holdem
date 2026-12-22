@@ -245,6 +245,20 @@
       border-color: var(--pn-gold);
       animation: winnerPulse 1.4s ease-in-out infinite;
     }
+    .winner-plus-stack {
+      display: inline-block;
+      margin-bottom: 5px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 1.5px solid #fde68a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: -0.2px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+    }
     .pot-breakdown-box {
       display: none;
       margin-top: 2px;
@@ -1774,19 +1788,8 @@
       document.getElementById('stageText').textContent = state.stage;
       const breakdownEl = document.getElementById('potBreakdownBox');
       if (breakdownEl) {
-        const list = Array.isArray(state.potBreakdown) ? state.potBreakdown : [];
-        if (state.stage === 'SHOWDOWN' && list.length > 0) {
-          breakdownEl.style.display = 'block';
-          breakdownEl.innerHTML = list.map(b => {
-            const wText = (b.winners || []).map(w =>
-              `${w.seatNumber}번 ${w.name} +${Number(w.amount || 0).toLocaleString()}${w.handName ? ` (${w.handName})` : ''}`
-            ).join(', ');
-            return `<div class="pot-breakdown-row">🏆 ${b.label} (${Number(b.amount || 0).toLocaleString()}): ${wText}</div>`;
-          }).join('');
-        } else {
-          breakdownEl.style.display = 'none';
-          breakdownEl.innerHTML = '';
-        }
+        breakdownEl.style.display = 'none';
+        breakdownEl.innerHTML = '';
       }
       const previewEl = document.getElementById('hostPreviewBoard');
       if (previewEl) {
@@ -1960,6 +1963,7 @@
           const isShowdownWinner = state.stage === 'SHOWDOWN' && (p.lastWin || 0) > 0;
           seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''} ${projectedWinner ? 'host-projected-winner' : ''} ${isShowdownWinner ? 'showdown-winner' : ''}`;
           seatDiv.innerHTML = `
+            ${isShowdownWinner ? `<div class="winner-plus-stack">+${Number(p.lastWin).toLocaleString()}</div>` : ''}
             ${p.bet > 0 ? `<div class="seat-bet-chip" style="margin-top:0; margin-bottom:4px;">${p.bet.toLocaleString()}</div>` : ''}
             <div class="seat-cards-wrap" style="margin-top:0;">
               <div style="position:relative; display:inline-flex; justify-content:center;">
@@ -1997,7 +2001,7 @@
                 </div>`;
               })()}
             </div>
-            ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
+            ${p.handRank ? `<div class="rank-tag">${p.handRank}</div>` : ''}
           `;
         }
         felt.appendChild(seatDiv);
