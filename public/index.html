@@ -3,696 +3,441 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hold'em Table UI Prototype</title>
+  <title>프렌즈홀덤 · 포커나우 스타일 클럽 허브</title>
   <style>
     :root {
-      --bg-0: #070b14;
-      --bg-1: #0e1626;
-      --panel: rgba(16, 25, 43, 0.92);
+      --bg-0: #060911;
+      --bg-1: #0c1322;
+      --panel: rgba(15, 23, 40, 0.94);
       --line: rgba(148, 163, 184, 0.18);
-      --felt-1: #164237;
-      --felt-2: #0c2620;
+      --felt-1: #164438;
+      --felt-2: #0a221c;
       --gold: #f5c451;
-      --accent: #38bdf8;
-      --danger: #ef4444;
+      --gold-2: #d89b1e;
+      --sky: #38bdf8;
       --ok: #22c55e;
+      --danger: #ef4444;
       --text: #f1f5f9;
       --muted: #94a3b8;
     }
 
-    * { box-sizing: border-box; user-select: none; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", sans-serif;
-      background: radial-gradient(circle at 50% 25%, #16233b 0%, var(--bg-0) 72%);
       color: var(--text);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(245, 196, 81, 0.10), transparent 36%),
+        radial-gradient(circle at 50% 45%, #132138 0%, var(--bg-0) 74%);
     }
 
-    /* 상단 바 */
+    /* 상단 네비게이션 (포커나우 다크 헤더 감성) */
     .topbar {
-      height: 54px;
-      padding: 0 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 58px;
+      padding: 0 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(8, 13, 24, 0.85);
+      gap: 12px;
+      background: rgba(6, 9, 17, 0.88);
       border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(10px);
-      z-index: 20;
+      backdrop-filter: blur(12px);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--ok); box-shadow: 0 0 10px var(--ok);
+    }
     .badge {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(245, 196, 81, 0.16);
-      color: var(--gold);
-      border: 1px solid rgba(245, 196, 81, 0.35);
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(245, 196, 81, 0.15); color: var(--gold);
+      border: 1px solid rgba(245, 196, 81, 0.35); font-weight: 700;
     }
-    .top-actions { display: flex; gap: 8px; }
-    .btn {
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    .btn:hover { border-color: rgba(255,255,255,0.35); transform: translateY(-1px); }
-    .btn.gold { background: linear-gradient(135deg, #f5c451, #d99b1e); color: #111827; border: none; }
+    .tab-btn.active, .tab-btn:hover {
+      color: var(--text); background: var(--panel); border-color: var(--line);
+    }
 
-    /* 메인 테이블 영역 */
-    .stage {
+    .container { max-width: 1140px; margin: 0 auto; padding: 22px 18px 56px; }
+
+    /* 히어로: 포커나우 스타일 펠트 테이블 배너 */
+    .hero-table {
       position: relative;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px 126px;
-    }
-
-    .table-wrap {
-      position: relative;
-      width: min(940px, 95vw);
-      aspect-ratio: 16 / 9;
-      min-height: 410px;
-      max-height: 620px;
-    }
-
-    .felt {
-      position: absolute;
-      inset: 52px 68px;
       border-radius: 999px;
-      background: radial-gradient(ellipse at center, var(--felt-1) 0%, var(--felt-2) 78%, #071713 100%);
+      padding: 36px 28px;
+      background:
+        radial-gradient(ellipse at center, var(--felt-1) 0%, var(--felt-2) 78%, #061511 100%);
       border: 10px solid #1e293b;
       box-shadow:
-        0 0 0 3px rgba(245, 196, 81, 0.25),
-        inset 0 0 60px rgba(0, 0, 0, 0.65),
-        0 26px 70px rgba(0, 0, 0, 0.75);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-
-    .club-watermark {
-      position: absolute;
-      top: 22%;
-      font-size: 13px;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: rgba(255,255,255,0.14);
-      font-weight: 700;
-    }
-
-    .pot-box {
-      background: rgba(5, 10, 18, 0.72);
-      border: 1px solid rgba(245, 196, 81, 0.35);
-      padding: 6px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .board { display: flex; gap: 8px; min-height: 78px; align-items: center; }
-
-    .status-banner {
-      font-size: 12px;
-      color: #cbd5e1;
-      background: rgba(0,0,0,0.35);
-      padding: 4px 12px;
-      border-radius: 999px;
-    }
-
-    /* 카드 */
-    .card {
-      width: 54px;
-      height: 76px;
-      border-radius: 8px;
-      background: #f8fafc;
-      color: #0f172a;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 5px 6px;
-      font-weight: 800;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
-      border: 1px solid rgba(15,23,42,0.15);
-      position: relative;
-    }
-    .card.sm { width: 38px; height: 54px; padding: 3px 4px; font-size: 11px; border-radius: 6px; }
-    .card.red { color: #dc2626; }
-    .card.back {
-      background: repeating-linear-gradient(
-        45deg,
-        #1d4ed8,
-        #1d4ed8 6px,
-        #1e3a8a 6px,
-        #1e3a8a 12px
-      );
-      border: 2px solid #e2e8f0;
-    }
-    .card .rank { font-size: 14px; line-height: 1; }
-    .card.sm .rank { font-size: 11px; }
-    .card .suit { font-size: 16px; line-height: 1; align-self: center; }
-    .card.sm .suit { font-size: 13px; }
-    .card .suit-corner { font-size: 10px; align-self: flex-end; line-height: 1; }
-
-    /* 좌석 (6-max 타원 배치) */
-    .seat {
-      position: absolute;
-      width: 152px;
-      transform: translate(-50%, -50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      z-index: 5;
-    }
-    .seat.folded { opacity: 0.42; }
-
-    .seat-cards { display: flex; gap: 3px; height: 54px; align-items: center; }
-
-    .avatar-ring {
-      width: 100%;
-      background: var(--panel);
-      border: 2px solid rgba(148, 163, 184, 0.28);
-      border-radius: 12px;
-      padding: 6px 9px;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
-      position: relative;
-    }
-    .seat.active .avatar-ring {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.28), 0 12px 26px rgba(0,0,0,0.6);
-    }
-
-    .seat-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
-    .seat-stack { font-size: 11px; color: var(--gold); margin-top: 2px; font-weight: 600; }
-    .seat-tag {
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 6px;
-      background: rgba(148,163,184,0.18);
-      color: #e2e8f0;
-      margin-top: 3px;
-      display: inline-block;
-    }
-    .dealer-btn {
-      position: absolute;
-      top: -9px;
-      right: -9px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: #f8fafc;
-      color: #0f172a;
-      border: 2px solid #0f172a;
-      font-size: 11px;
-      font-weight: 900;
-      display: grid;
-      place-items: center;
-    }
-    .bet-chip {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: #7dd3fc;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .timer-bar {
-      height: 3px;
-      width: 100%;
-      background: rgba(255,255,255,0.1);
-      border-radius: 999px;
+        0 0 0 3px rgba(245, 196, 81, 0.28),
+        inset 0 0 64px rgba(0, 0, 0, 0.65),
+        0 24px 64px rgba(0, 0, 0, 0.65);
+      text-align: center;
       overflow: hidden;
-      margin-top: 4px;
     }
-    .timer-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, var(--ok), var(--gold), var(--danger));
-      transition: width 0.25s linear;
+    @media (max-width: 720px) {
+      .hero-table { border-radius: 28px; padding: 28px 18px; }
+    }
+    .hero-watermark {
+      font-size: 12px; letter-spacing: 4px; color: rgba(255,255,255,0.22);
+      font-weight: 800; text-transform: uppercase;
+    }
+    .hero-title { margin: 8px 0 6px; font-size: clamp(24px, 4vw, 36px); font-weight: 900; }
+    .hero-sub { margin: 0 auto 18px; max-width: 620px; color: #cbd5e1; font-size: 14px; line-height: 1.6; }
+    .chip-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip {
+      background: rgba(6, 10, 18, 0.72); border: 1px solid rgba(245, 196, 81, 0.35);
+      color: var(--gold); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .cta-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      border: 1px solid var(--line); background: var(--panel); color: var(--text);
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn.gold {
+      background: linear-gradient(135deg, var(--gold), var(--gold-2));
+      color: #0b111d; border: none;
+    }
+    .btn.sky { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+
+    /* 섹션 그리드 */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 20px; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .panel h2 { margin: 0; font-size: 16px; font-weight: 800; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    .notice-card {
+      background: rgba(6, 10, 18, 0.65); border: 1px solid var(--line);
+      border-left: 4px solid var(--gold); border-radius: 12px; padding: 14px;
+      white-space: pre-wrap; font-size: 13px; line-height: 1.65; color: #e2e8f0;
     }
 
-    /* 좌석 좌표 (6-max) */
-    .seat-0 { left: 50%; top: 94%; } /* Hero */
-    .seat-1 { left: 16%; top: 76%; }
-    .seat-2 { left: 9%;  top: 34%; }
-    .seat-3 { left: 50%; top: 7%;  }
-    .seat-4 { left: 91%; top: 34%; }
-    .seat-5 { left: 84%; top: 76%; }
-
-    /* 하단 액션 바 */
-    .controls {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: rgba(8, 13, 24, 0.94);
-      border-top: 1px solid var(--line);
-      backdrop-filter: blur(12px);
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 30;
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; font-weight: 700; }
+    input, textarea, select {
+      width: 100%; background: rgba(6, 10, 18, 0.78); color: var(--text);
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px;
+      font-family: inherit;
     }
-    .raise-box { display: flex; align-items: center; gap: 10px; min-width: 240px; }
-    .raise-box input[type="range"] { width: 150px; accent-color: var(--gold); }
-    .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-    .act {
-      padding: 10px 18px;
-      border-radius: 12px;
-      font-weight: 800;
+    textarea { min-height: 110px; resize: vertical; }
+
+    .member-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .member-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(6, 10, 18, 0.65); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
       font-size: 13px;
-      border: none;
-      cursor: pointer;
     }
-    .act:disabled { opacity: 0.35; cursor: not-allowed; }
-    .act.fold { background: #334155; color: #f8fafc; }
-    .act.check { background: #0284c7; color: #fff; }
-    .act.raise { background: linear-gradient(135deg, #f5c451, #eab308); color: #0f172a; }
+    .status-pill {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700;
+      background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .status-pill.pending {
+      background: rgba(245, 196, 81, 0.15); color: var(--gold); border-color: rgba(245, 196, 81, 0.35);
+    }
 
-    /* 공지/로그 모달 */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.65);
-      display: none;
-      place-items: center;
-      z-index: 50;
+    .checklist { display: flex; flex-direction: column; gap: 8px; }
+    .check-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 12px; background: rgba(6, 10, 18, 0.65); border: 1px solid var(--line);
+      font-size: 13px; cursor: pointer;
     }
-    .modal-backdrop.open { display: grid; }
-    .modal {
-      width: min(460px, 92vw);
-      background: var(--bg-1);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 18px;
+    .check-row input { width: auto; accent-color: var(--gold); }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; z-index: 60;
+      background: #0f172a; color: var(--gold); border: 1px solid rgba(245, 196, 81, 0.45);
+      padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      opacity: 0; transform: translateY(8px); transition: 0.2s ease; pointer-events: none;
     }
-    .modal h3 { margin: 0 0 10px; font-size: 16px; }
-    .log-list {
-      max-height: 240px;
-      overflow-y: auto;
-      font-size: 12px;
-      line-height: 1.6;
-      color: #cbd5e1;
-      background: rgba(0,0,0,0.3);
-      padding: 10px;
-      border-radius: 10px;
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span>FRIENDS HOLD'EM</span>
-      <span class="badge">UI PROTOTYPE</span>
+      <span class="brand-dot"></span>
+      <span id="clubTitle">프렌즈홀덤</span>
+      <span class="badge">POKERNOW UI</span>
     </div>
-    <div class="top-actions">
-      <button class="btn" onclick="toggleModal('noticeModal', true)">클럽 공지</button>
-      <button class="btn" onclick="toggleModal('logModal', true)">핸드 로그</button>
-      <button class="btn gold" onclick="startNewHand()">새 핸드 시작</button>
-    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('overview', this)">테이블 홈</button>
+      <button class="tab-btn" onclick="switchTab('onboarding', this)">온보딩·공지</button>
+      <button class="tab-btn" onclick="switchTab('members', this)">멤버·좌석</button>
+      <button class="tab-btn" onclick="switchTab('checklist', this)">오픈 체크리스트</button>
+    </nav>
   </header>
 
-  <main class="stage">
-    <div class="table-wrap">
-      <div class="felt">
-        <div class="club-watermark">FRIENDS CLUB · 10/20</div>
-        <div class="pot-box">POT <span id="potValue">0</span></div>
-        <div class="board" id="board"></div>
-        <div class="status-banner" id="statusText">테이블 준비 완료</div>
+  <main class="container">
+    <!-- 테이블 홈 -->
+    <section id="tab-overview" class="section active">
+      <div class="hero-table">
+        <div class="hero-watermark">FRIENDS HOLD'EM · CLUB TABLE</div>
+        <h1 class="hero-title" id="heroName">프렌즈홀덤 개장 테이블</h1>
+        <p class="hero-sub" id="heroDesc">포커나우 기반 프라이빗 홀덤 클럽 운영·공지·멤버 온보딩 허브입니다.</p>
+        <div class="chip-row">
+          <div class="chip" id="chipPlatform">플랫폼: 포커나우</div>
+          <div class="chip" id="chipSchedule">오픈: 2026-12-14 19:00</div>
+          <div class="chip" id="chipSeats">등록 멤버: 0명</div>
+        </div>
+        <div class="cta-row">
+          <button class="btn gold" onclick="copyInvite()">초대 링크 복사</button>
+          <button class="btn sky" onclick="copyNotice()">공지문 복사</button>
+          <button class="btn" onclick="switchTabByName('onboarding')">공지 수정하기</button>
+        </div>
       </div>
-      <div id="seats"></div>
-    </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>카카오톡 공지 미리보기</h2>
+            <span class="hint">복사 후 바로 붙여넣기</span>
+          </div>
+          <div class="notice-card" id="noticePreview"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>최근 멤버 현황</h2>
+            <button class="btn" onclick="switchTabByName('members')">관리</button>
+          </div>
+          <div class="member-list" id="overviewMembers"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 온보딩·공지 -->
+    <section id="tab-onboarding" class="section">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>클럽 기본 정보 & 오픈 일정</h2>
+          <label>클럽명</label>
+          <input id="inpClubName" value="프렌즈홀덤" />
+          <label>플랫폼 / 채널</label>
+          <input id="inpPlatform" value="포커나우 + 카카오톡 공지방" />
+          <label>오픈 일시</label>
+          <input id="inpSchedule" value="2026년 12월 14일 오후 7:00" />
+          <label>초대 링크 / 방 코드 안내</label>
+          <input id="inpInvite" value="https://pokernow.club/ (입장 코드는 공지방 확인)" />
+          <label>클럽 규칙 / 매너 안내</label>
+          <textarea id="inpRules">- 닉네임은 실명 또는 기존 모임 닉네임 통일
+- 타임뱅크 남용 및 채팅 매너 위반 시 경고
+- 시작 10분 전 착석 확인 필수</textarea>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn gold" onclick="saveClubSettings()">저장 및 반영</button>
+            <button class="btn sky" onclick="copyNotice()">공지문 복사</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>실시간 공지문 프리뷰</h2>
+          <div class="notice-card" id="noticeEditorPreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 멤버·좌석 -->
+    <section id="tab-members" class="section">
+      <div class="panel">
+        <h2>멤버 온보딩 & 좌석 배정</h2>
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label>멤버 닉네임</label>
+            <input id="inpMemberName" placeholder="예: 민수" />
+          </div>
+          <div>
+            <label>상태</label>
+            <select id="selMemberStatus">
+              <option value="confirmed">참석 확정</option>
+              <option value="pending">확인 대기</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn gold" onclick="addMember()">멤버 추가</button>
+        </div>
+        <div class="member-list" id="memberList"></div>
+      </div>
+    </section>
+
+    <!-- 오픈 체크리스트 -->
+    <section id="tab-checklist" class="section">
+      <div class="panel">
+        <h2>개장 전 운영 체크리스트</h2>
+        <div class="checklist" id="checklistBox"></div>
+      </div>
+    </section>
   </main>
 
-  <section class="controls">
-    <div class="raise-box">
-      <span style="font-size:12px;color:var(--muted)">레이즈</span>
-      <input type="range" id="raiseRange" min="40" max="2000" step="20" value="60" oninput="syncRaise()" />
-      <strong id="raiseLabel" style="color:var(--gold);font-size:13px;">60</strong>
-    </div>
-    <div class="action-btns">
-      <button class="act fold" id="btnFold" onclick="playerAction('fold')">폴드</button>
-      <button class="act check" id="btnCall" onclick="playerAction('call')">체크/콜</button>
-      <button class="act raise" id="btnRaise" onclick="playerAction('raise')">레이즈</button>
-    </div>
-  </section>
-
-  <div class="modal-backdrop" id="noticeModal" onclick="if(event.target===this)toggleModal('noticeModal',false)">
-    <div class="modal">
-      <h3>클럽 공지 (온보딩)</h3>
-      <p style="font-size:13px;color:#cbd5e1;line-height:1.6;">
-        • 블라인드: 10 / 20<br/>
-        • 매너 타임아웃: 15초 (UI 시뮬레이션)<br/>
-        • 본 화면은 포커나우 스타일 UI/로직 검증용 로컬 프로토타입입니다.
-      </p>
-      <button class="btn gold" onclick="toggleModal('noticeModal',false)">닫기</button>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="logModal" onclick="if(event.target===this)toggleModal('logModal',false)">
-    <div class="modal">
-      <h3>핸드 히스토리</h3>
-      <div class="log-list" id="logList"></div>
-      <div style="margin-top:10px;text-align:right;">
-        <button class="btn" onclick="toggleModal('logModal',false)">닫기</button>
-      </div>
-    </div>
-  </div>
+  <div class="toast" id="toast"></div>
 
   <script>
-    const SUITS = ['♠', '♥', '♦', '♣'];
-    const RANKS = ['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
-    const SB = 10, BB = 20;
+    const STORAGE_KEY = 'friends_holdem_pokernow_ui_v1';
+    const DEFAULT_CHECKLIST = [
+      '포커나우 테이블 생성 및 블라인드/바이인 세팅 확인',
+      '카카오톡 공지방 고정 공지 업로드',
+      '개장 30분 전 리마인드 메시지 발송',
+      '닉네임 매칭 및 관전자/방장 권한 점검',
+      '종료 후 핸드 로그·피드백 수거'
+    ];
 
-    let state = {
-      dealer: 0,
-      players: [
-        { id: 0, name: '나 (Hero)', stack: 2000, cards: [], bet: 0, folded: false, isBot: false, lastAct: '' },
-        { id: 1, name: '민수', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
-        { id: 2, name: '지훈', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
-        { id: 3, name: '서연', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
-        { id: 4, name: '도현', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
-        { id: 5, name: '유진', stack: 2000, cards: [], bet: 0, folded: false, isBot: true, lastAct: '' },
+    let data = {
+      clubName: '프렌즈홀덤',
+      platform: '포커나우 + 카카오톡 공지방',
+      schedule: '2026년 12월 14일 오후 7:00',
+      invite: 'https://pokernow.club/ (입장 코드는 공지방 확인)',
+      rules: '- 닉네임은 실명 또는 기존 모임 닉네임 통일
+- 타임뱅크 남용 및 채팅 매너 위반 시 경고
+- 시작 10분 전 착석 확인 필수',
+      members: [
+        { name: '진성 (방장)', status: 'confirmed' },
+        { name: '여경', status: 'confirmed' },
+        { name: '게스트 A', status: 'pending' }
       ],
-      deck: [],
-      board: [],
-      pot: 0,
-      street: 'preflop',
-      currentBet: 0,
-      turn: 0,
-      actedThisRound: new Set(),
-      logs: [],
-      timerPct: 100,
-      timerId: null
+      checks: DEFAULT_CHECKLIST.map((text, i) => ({ id: i, text, done: i === 0 }))
     };
 
-    function toggleModal(id, open) {
-      document.getElementById(id).classList.toggle('open', open);
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) data = { ...data, ...JSON.parse(raw) };
+      } catch (e) {}
     }
 
-    function addLog(msg) {
-      state.logs.unshift(`[${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}] ${msg}`);
-      document.getElementById('logList').innerHTML = state.logs.slice(0, 60).map(l => `<div>${l}</div>`).join('');
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
     }
 
-    function makeDeck() {
-      const d = [];
-      for (const s of SUITS) for (let r = 0; r < RANKS.length; r++) d.push({ r, rank: RANKS[r], suit: s });
-      for (let i = d.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [d[i], d[j]] = [d[j], d[i]];
-      }
-      return d;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
     }
 
-    function renderCard(c, small = false, hidden = false) {
-      if (hidden) return `<div class="card back ${small ? 'sm' : ''}"></div>`;
-      const red = c.suit === '♥' || c.suit === '♦';
-      return `
-        <div class="card ${small ? 'sm' : ''} ${red ? 'red' : ''}">
-          <span class="rank">${c.rank}</span>
-          <span class="suit">${c.suit}</span>
-          <span class="suit-corner">${c.suit}</span>
-        </div>
-      `;
+    function buildNoticeText() {
+      return `[${data.clubName}] 오픈 안내
+• 플랫폼: ${data.platform}
+• 일시: ${data.schedule}
+• 입장: ${data.invite}
+
+[운영 규칙]
+${data.rules}`;
     }
 
-    function startNewHand() {
-      clearInterval(state.timerId);
-      state.deck = makeDeck();
-      state.board = [];
-      state.pot = 0;
-      state.street = 'preflop';
-      state.actedThisRound = new Set();
-      state.dealer = (state.dealer + 1) % state.players.length;
-
-      for (const p of state.players) {
-        if (p.stack < BB) p.stack = 2000;
-        p.cards = [state.deck.pop(), state.deck.pop()];
-        p.bet = 0;
-        p.folded = false;
-        p.lastAct = '';
-      }
-
-      const sbIdx = (state.dealer + 1) % 6;
-      const bbIdx = (state.dealer + 2) % 6;
-      postBlind(sbIdx, SB, 'SB');
-      postBlind(bbIdx, BB, 'BB');
-      state.currentBet = BB;
-      state.turn = (bbIdx + 1) % 6;
-
-      addLog(`--- 새 핸드 시작 (딜러: ${state.players[state.dealer].name}) ---`);
-      setStatus('프리플랍 베팅 진행 중');
-      render();
-      scheduleTurn();
-    }
-
-    function postBlind(idx, amt, tag) {
-      const p = state.players[idx];
-      const paid = Math.min(p.stack, amt);
-      p.stack -= paid;
-      p.bet += paid;
-      state.pot += paid;
-      p.lastAct = tag;
-    }
-
-    function setStatus(msg) {
-      document.getElementById('statusText').textContent = msg;
-    }
-
-    function activePlayers() {
-      return state.players.filter(p => !p.folded);
-    }
-
-    function scheduleTurn() {
-      clearInterval(state.timerId);
-      state.timerPct = 100;
-      const p = state.players[state.turn];
-      if (!p || p.folded) return;
-
-      state.timerId = setInterval(() => {
-        state.timerPct -= 6.6;
-        const fill = document.getElementById('timer-' + p.id);
-        if (fill) fill.style.width = Math.max(0, state.timerPct) + '%';
-        if (state.timerPct <= 0) {
-          clearInterval(state.timerId);
-          applyAction(p.id, 'fold');
-        }
-      }, 1000);
-
-      if (p.isBot) {
-        setTimeout(() => {
-          if (state.turn !== p.id || p.folded) return;
-          const toCall = state.currentBet - p.bet;
-          const r = Math.random();
-          if (toCall === 0) {
-            applyAction(p.id, r < 0.2 ? 'raise' : 'call');
-          } else if (toCall <= BB * 2 && r < 0.72) {
-            applyAction(p.id, 'call');
-          } else if (r < 0.12) {
-            applyAction(p.id, 'raise');
-          } else {
-            applyAction(p.id, 'fold');
-          }
-        }, 700);
+    function switchTab(name, btnEl) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      else {
+        const map = { overview: 0, onboarding: 1, members: 2, checklist: 3 };
+        document.querySelectorAll('.tab-btn')[map[name]]?.classList.add('active');
       }
     }
+    function switchTabByName(name) { switchTab(name, null); }
 
-    function playerAction(type) {
-      if (state.turn !== 0) return;
-      applyAction(0, type);
+    function saveClubSettings() {
+      data.clubName = document.getElementById('inpClubName').value.trim() || '프렌즈홀덤';
+      data.platform = document.getElementById('inpPlatform').value.trim() || '포커나우';
+      data.schedule = document.getElementById('inpSchedule').value.trim() || '-';
+      data.invite = document.getElementById('inpInvite').value.trim() || '-';
+      data.rules = document.getElementById('inpRules').value;
+      saveData();
+      renderAll();
+      showToast('클럽 설정이 저장되었습니다.');
     }
 
-    function applyAction(id, type) {
-      clearInterval(state.timerId);
-      const p = state.players[id];
-      const toCall = Math.max(0, state.currentBet - p.bet);
-
-      if (type === 'fold') {
-        p.folded = true;
-        p.lastAct = '폴드';
-        addLog(`${p.name} 폴드`);
-      } else if (type === 'call') {
-        const pay = Math.min(p.stack, toCall);
-        p.stack -= pay;
-        p.bet += pay;
-        state.pot += pay;
-        p.lastAct = pay === 0 ? '체크' : `콜 ${pay}`;
-        addLog(`${p.name} ${p.lastAct}`);
-      } else if (type === 'raise') {
-        const target = id === 0 ? Number(document.getElementById('raiseRange').value) : state.currentBet + BB * 2;
-        const needed = Math.max(toCall + BB, target - p.bet);
-        const pay = Math.min(p.stack, needed);
-        p.stack -= pay;
-        p.bet += pay;
-        state.pot += pay;
-        if (p.bet > state.currentBet) {
-          state.currentBet = p.bet;
-          state.actedThisRound = new Set([id]);
-        }
-        p.lastAct = `레이즈 ${p.bet}`;
-        addLog(`${p.name} 레이즈 (총 ${p.bet})`);
-      }
-
-      state.actedThisRound.add(id);
-
-      const alive = activePlayers();
-      if (alive.length === 1) {
-        awardPot([alive[0]], '상대 전원 폴드');
-        return;
-      }
-
-      const pending = alive.filter(pl => !state.actedThisRound.has(pl.id) || pl.bet < state.currentBet);
-      if (pending.length === 0) {
-        nextStreet();
-      } else {
-        let next = (state.turn + 1) % 6;
-        while (state.players[next].folded) next = (next + 1) % 6;
-        state.turn = next;
-        render();
-        scheduleTurn();
-      }
+    function addMember() {
+      const inp = document.getElementById('inpMemberName');
+      const name = inp.value.trim();
+      if (!name) return;
+      const status = document.getElementById('selMemberStatus').value;
+      data.members.push({ name, status });
+      inp.value = '';
+      saveData();
+      renderAll();
+      showToast(`${name} 님이 추가되었습니다.`);
     }
 
-    function nextStreet() {
-      for (const p of state.players) p.bet = 0;
-      state.currentBet = 0;
-      state.actedThisRound = new Set();
-
-      if (state.street === 'preflop') {
-        state.street = 'flop';
-        state.board.push(state.deck.pop(), state.deck.pop(), state.deck.pop());
-        setStatus('플랍 오픈');
-      } else if (state.street === 'flop') {
-        state.street = 'turn';
-        state.board.push(state.deck.pop());
-        setStatus('턴 오픈');
-      } else if (state.street === 'turn') {
-        state.street = 'river';
-        state.board.push(state.deck.pop());
-        setStatus('리버 오픈');
-      } else {
-        showdown();
-        return;
-      }
-
-      let next = (state.dealer + 1) % 6;
-      while (state.players[next].folded) next = (next + 1) % 6;
-      state.turn = next;
-      addLog(`--- ${state.street.toUpperCase()} ---`);
-      render();
-      scheduleTurn();
+    function removeMember(idx) {
+      data.members.splice(idx, 1);
+      saveData();
+      renderAll();
     }
 
-    // 간이 핸드 스코어(하이카드/페어/투페어/트립스/플러시/스트레이트 판정용)
-    function scoreCards(cards) {
-      const ranks = cards.map(c => c.r).sort((a,b) => b - a);
-      const counts = {};
-      for (const r of ranks) counts[r] = (counts[r] || 0) + 1;
-      const groups = Object.entries(counts).map(([r,c]) => ({r:Number(r),c})).sort((a,b)=> b.c - a.c || b.r - a.r);
-      const suitCounts = {};
-      for (const c of cards) suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1;
-      const flush = Object.values(suitCounts).some(v => v >= 5);
-
-      let cat = 1;
-      if (flush) cat = 6;
-      else if (groups[0].c === 4) cat = 8;
-      else if (groups[0].c === 3 && groups[1]?.c >= 2) cat = 7;
-      else if (groups[0].c === 3) cat = 4;
-      else if (groups[0].c === 2 && groups[1]?.c === 2) cat = 3;
-      else if (groups[0].c === 2) cat = 2;
-
-      return cat * 1e6 + groups[0].r * 1e4 + (groups[1]?.r || 0) * 100 + ranks[0];
+    function toggleCheck(idx) {
+      data.checks[idx].done = !data.checks[idx].done;
+      saveData();
+      renderChecklist();
     }
 
-    function showdown() {
-      const alive = activePlayers();
-      let bestScore = -1;
-      let winners = [];
-      for (const p of alive) {
-        const sc = scoreCards([...p.cards, ...state.board]);
-        if (sc > bestScore) { bestScore = sc; winners = [p]; }
-        else if (sc === bestScore) winners.push(p);
-      }
-      awardPot(winners, '쇼다운');
+    function copyNotice() {
+      navigator.clipboard?.writeText(buildNoticeText());
+      showToast('공지문이 복사되었습니다.');
     }
 
-    function awardPot(winners, reason) {
-      const share = Math.floor(state.pot / winners.length);
-      winners.forEach(w => w.stack += share);
-      const names = winners.map(w => w.name).join(', ');
-      addLog(`승리: ${names} (+${share}) [${reason}]`);
-      setStatus(`${names} 팟 획득 (${share}) — 새 핸드를 눌러주세요`);
-      state.pot = 0;
-      state.turn = -1;
-      render(true);
+    function copyInvite() {
+      navigator.clipboard?.writeText(data.invite);
+      showToast('초대 링크가 복사되었습니다.');
     }
 
-    function syncRaise() {
-      const r = document.getElementById('raiseRange');
-      const hero = state.players[0];
-      r.min = Math.min(hero.stack + hero.bet, Math.max(BB * 2, state.currentBet + BB));
-      r.max = hero.stack + hero.bet;
-      if (Number(r.value) < Number(r.min)) r.value = r.min;
-      document.getElementById('raiseLabel').textContent = r.value;
+    function renderChecklist() {
+      document.getElementById('checklistBox').innerHTML = data.checks.map((c, i) => `
+        <label class="check-row">
+          <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleCheck(${i})" />
+          <span style="${c.done ? 'text-decoration:line-through;color:var(--muted);' : ''}">${c.text}</span>
+        </label>
+      `).join('');
     }
 
-    function render(revealAll = false) {
-      document.getElementById('potValue').textContent = state.pot.toLocaleString();
-      document.getElementById('board').innerHTML = state.board.map(c => renderCard(c, false, false)).join('');
+    function renderAll() {
+      document.getElementById('clubTitle').textContent = data.clubName;
+      document.getElementById('heroName').textContent = `${data.clubName} 개장 테이블`;
+      document.getElementById('chipPlatform').textContent = `플랫폼: ${data.platform}`;
+      document.getElementById('chipSchedule').textContent = `오픈: ${data.schedule}`;
+      document.getElementById('chipSeats').textContent = `등록 멤버: ${data.members.length}명`;
 
-      const seatsEl = document.getElementById('seats');
-      seatsEl.innerHTML = state.players.map((p, i) => {
-        const isTurn = state.turn === i;
-        const showCards = i === 0 || revealAll;
-        return `
-          <div class="seat seat-${i} ${p.folded ? 'folded' : ''} ${isTurn ? 'active' : ''}">
-            ${p.bet > 0 ? `<div class="bet-chip">${p.bet}</div>` : ''}
-            <div class="seat-cards">
-              ${p.cards.map(c => renderCard(c, true, !showCards || p.folded)).join('')}
-            </div>
-            <div class="avatar-ring">
-              ${state.dealer === i ? `<div class="dealer-btn">D</div>` : ''}
-              <div class="seat-top">
-                <span>${p.name}</span>
-              </div>
-              <div class="seat-stack">${p.stack.toLocaleString()}</div>
-              <div class="seat-tag">${p.lastAct || '대기'}</div>
-              ${isTurn ? `<div class="timer-bar"><div class="timer-fill" id="timer-${p.id}" style="width:${state.timerPct}%"></div></div>` : ''}
-            </div>
+      const notice = buildNoticeText();
+      document.getElementById('noticePreview').textContent = notice;
+      document.getElementById('noticeEditorPreview').textContent = notice;
+
+      document.getElementById('inpClubName').value = data.clubName;
+      document.getElementById('inpPlatform').value = data.platform;
+      document.getElementById('inpSchedule').value = data.schedule;
+      document.getElementById('inpInvite').value = data.invite;
+      document.getElementById('inpRules').value = data.rules;
+
+      const memberHtml = (allowDelete) => data.members.map((m, i) => `
+        <div class="member-item">
+          <div><strong>${m.name}</strong></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="status-pill ${m.status === 'pending' ? 'pending' : ''}">
+              ${m.status === 'confirmed' ? '참석 확정' : '확인 대기'}
+            </span>
+            ${allowDelete ? `<button class="btn" style="padding:4px 9px;font-size:11px;" onclick="removeMember(${i})">삭제</button>` : ''}
           </div>
-        `;
-      }).join('');
+        </div>
+      `).join('');
 
-      syncRaise();
-      const myTurn = state.turn === 0;
-      const toCall = Math.max(0, state.currentBet - state.players[0].bet);
-      document.getElementById('btnFold').disabled = !myTurn;
-      document.getElementById('btnCall').disabled = !myTurn;
-      document.getElementById('btnRaise').disabled = !myTurn || state.players[0].stack <= toCall;
-      document.getElementById('btnCall').textContent = toCall === 0 ? '체크' : `콜 ${toCall}`;
+      document.getElementById('overviewMembers').innerHTML = memberHtml(false);
+      document.getElementById('memberList').innerHTML = memberHtml(true);
+      renderChecklist();
     }
 
-    startNewHand();
+    loadData();
+    renderAll();
   </script>
 </body>
 </html>
