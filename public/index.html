@@ -1251,14 +1251,23 @@
   </div>
 
   <header>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <button type="button" class="pn-menu-btn" onclick="toggleOptionsDrawer()" title="Options">
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:74vw;">
+      <button type="button" class="pn-menu-btn" id="handyOptionsBtn" onclick="toggleOptionsDrawer()" title="Options">
         <span class="lines"></span>
         <span>options</span>
       </button>
+      <div id="hostTopToolbar" style="display:none; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button class="btn-sm primary" id="startHandBtn" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
+        <button class="btn-sm pause" id="pauseBtn" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
+        <button class="btn-sm stop" id="stopBtn" onclick="socket.emit('hostStopTable')">⏹ 정지</button>
+        <button class="btn-sm warn" id="hostModalBtn" onclick="openHostModal()">👑 방장 관리</button>
+        <button class="btn-sm" id="drawerLogBtn" onclick="openLogLedgerModal('LOG')">📜 로그 / 렛저</button>
+        <button class="btn-sm primary" id="drawerDownloadLogBtn" onclick="downloadLogs()">⬇ 로그 저장</button>
+        <button class="btn-sm" onclick="copyInviteLink()">🔗 초대 링크</button>
+      </div>
       <span class="badge" id="roomTitle" style="display:none;">방: -</span>
       <span class="rake-badge" id="totalRakeBadge" style="display:none;">🏦 0</span>
-      <span id="pendingBadge" style="display:none; background:#f5b942; color:#111827; padding:3px 9px; border-radius:6px; font-weight:900; font-size:12px;">착석요청: 0</span>
+      <span id="pendingBadge" style="display:none; background:#f5b942; color:#111827; padding:4px 9px; border-radius:6px; font-weight:900; font-size:12px; cursor:pointer;" onclick="openHostModal()">착석요청: 0</span>
     </div>
     <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
       <div id="blindInfo" style="color:#d1d5db; font-weight:700; font-size:14px; letter-spacing:0.3px;">NLH ~ 2000 / 5000 (A:1000)</div>
@@ -1272,13 +1281,7 @@
   <div class="pn-drawer" id="optionsDrawer">
     <div class="pn-drawer-title">⚙️ 테이블 옵션</div>
     <button class="btn-sm" onclick="copyInviteLink()">🔗 초대 링크 복사</button>
-    <button class="btn-sm" id="drawerLogBtn" style="display:none;" onclick="openLogLedgerModal('LOG')">📜 로그 / 렛저 보기</button>
-    <button class="btn-sm primary" id="drawerDownloadLogBtn" style="display:none;" onclick="downloadLogs()">⬇ 핸드 로그 다운로드</button>
     <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">💤 자리 비우기</button>
-    <button class="btn-sm primary" id="startHandBtn" style="display:none;" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
-    <button class="btn-sm pause" id="pauseBtn" style="display:none;" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
-    <button class="btn-sm stop" id="stopBtn" style="display:none;" onclick="socket.emit('hostStopTable')">⏹ 정지</button>
-    <button class="btn-sm warn" id="hostModalBtn" style="display:none;" onclick="openHostModal()">👑 방장 관리</button>
   </div>
 
   <main>
@@ -1862,16 +1865,19 @@
       if (mySeatIdx !== -1) {
         standBtn.textContent = state.seats[mySeatIdx].away ? '✅ 자리 복귀' : '💤 자리 비우기';
       }
-      document.getElementById('startHandBtn').style.display = state.isHost ? 'inline-block' : 'none';
+      const hostToolbar = document.getElementById('hostTopToolbar');
+      const handyOptBtn = document.getElementById('handyOptionsBtn');
+      if (hostToolbar) hostToolbar.style.display = state.isHost ? 'flex' : 'none';
+      if (handyOptBtn) handyOptBtn.style.display = state.isHost ? 'none' : 'flex';
+      if (state.isHost) {
+        const drawerEl = document.getElementById('optionsDrawer');
+        if (drawerEl) drawerEl.classList.remove('open');
+      }
       const canSeeLog = Boolean(state.isHost);
       const tabLogEl = document.getElementById('tabLogBtn');
       const stripDlEl = document.getElementById('stripDownloadLogBtn');
-      const drawerLogEl = document.getElementById('drawerLogBtn');
-      const drawerDlEl = document.getElementById('drawerDownloadLogBtn');
       if (tabLogEl) tabLogEl.style.display = canSeeLog ? 'inline-block' : 'none';
       if (stripDlEl) stripDlEl.style.display = canSeeLog ? 'inline-block' : 'none';
-      if (drawerLogEl) drawerLogEl.style.display = canSeeLog ? 'block' : 'none';
-      if (drawerDlEl) drawerDlEl.style.display = canSeeLog ? 'block' : 'none';
       const hostPromoEl = document.getElementById('hostPanelPromoLine');
       if (hostPromoEl) hostPromoEl.style.display = canSeeLog ? 'block' : 'none';
       if (!canSeeLog && activeChatTab === 'LOG') {
@@ -1881,10 +1887,7 @@
         document.getElementById('chatInputRow').style.display = 'flex';
       }
       const pauseBtn = document.getElementById('pauseBtn');
-      pauseBtn.style.display = state.isHost ? 'inline-block' : 'none';
-      pauseBtn.textContent = state.autoStartPaused ? '▶ 재개' : '⏸ 푸시';
-      document.getElementById('stopBtn').style.display = state.isHost ? 'inline-block' : 'none';
-      document.getElementById('hostModalBtn').style.display = state.isHost ? 'inline-block' : 'none';
+      if (pauseBtn) pauseBtn.textContent = state.autoStartPaused ? '▶ 재개' : '⏸ 푸시';
 
       const commEl = document.getElementById('communityCards');
       const targetCards = state.communityCards || [];
