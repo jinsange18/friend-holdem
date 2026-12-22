@@ -106,6 +106,7 @@ function getOrCreateRoom(roomId) {
       turnTimer: null,
       turnDeadline: 0,
       revealedCommunityCount: 0,
+      allFoldWin: false,
       totalRakeCollected: 0,
       handCount: 0,
       seats: Array(10).fill(null),
@@ -226,12 +227,13 @@ function startHand(room) {
   room.pot = 0;
   room.stage = 'PREFLOP';
   room.revealedCommunityCount = 0;
+  room.allFoldWin = false;
   room.currentBet = room.bb;
   room.minRaise = room.bb;
 
   for (let i = 0; i < 10; i++) {
     const p = room.seats[i];
-    if (p && p.chips > 0) {
+    if (p && p.chips > 0 && !p.away) {
       p.inHand = true;
       p.folded = false;
       p.allIn = false;
@@ -300,8 +302,10 @@ function advanceStageOrTurn(room) {
     const { distributablePot } = calculateRake(room, room.pot, sawFlop);
     winner.chips += distributablePot;
     winner.lastWin = distributablePot;
+    winner.handRank = '';
     room.pot = 0;
     room.stage = 'SHOWDOWN';
+    room.allFoldWin = true;
     room.turnSeat = -1;
     clearTurnTimer(room);
     room.revealedCommunityCount = room.communityCards.length;
@@ -357,6 +361,7 @@ function advanceStageOrTurn(room) {
 
 function resolveShowdown(room) {
   room.stage = 'SHOWDOWN';
+  room.allFoldWin = false;
   room.turnSeat = -1;
   clearTurnTimer(room);
   room.revealedCommunityCount = room.communityCards.length;
@@ -429,7 +434,7 @@ function broadcastRoom(room) {
     const isHost = room.hostSocketId === sockId;
     const sanitizedSeats = room.seats.map(p => {
       if (!p) return null;
-      const showCards = (p.id === sockId) || isHost || (room.stage === 'SHOWDOWN' && p.inHand && !p.folded);
+      const showCards = (p.id === sockId) || isHost || (room.stage === 'SHOWDOWN' && !room.allFoldWin && p.inHand && !p.folded);
       return {
         id: p.id,
         name: p.name,
@@ -479,6 +484,7 @@ function broadcastRoom(room) {
       turnDeadline: room.turnDeadline,
       turnDurationMs: room.turnDurationMs,
       revealedCommunityCount: room.revealedCommunityCount,
+      allFoldWin: Boolean(room.allFoldWin),
       currentBet: room.currentBet,
       minRaise: room.minRaise
     });
@@ -618,7 +624,9 @@ io.on('connection', (socket) => {
     if (p.away && room.stage !== 'WAITING' && room.stage !== 'SHOWDOWN' && p.inHand && !p.folded) {
       p.folded = true;
       p.acted = true;
+      p.bet = 0;
       if (room.turnSeat === seatIdx) {
+        clearTurnTimer(room);
         advanceStageOrTurn(room);
         return;
       }
