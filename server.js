@@ -9,6 +9,8 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+const HOST_KEY = process.env.HOST_KEY || 'admin2026';
+
 const SUITS = ['s', 'h', 'd', 'c'];
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
 const RANK_VAL = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'T':10,'J':11,'Q':12,'K':13,'A':14 };
@@ -87,7 +89,7 @@ function getOrCreateRoom(roomId) {
   if (!rooms[roomId]) {
     rooms[roomId] = {
       id: roomId,
-      hostId: null,
+      hostSocketId: null,
       startingChips: 500000,
       sb: 2000,
       bb: 5000,
@@ -97,13 +99,15 @@ function getOrCreateRoom(roomId) {
       noFlopNoDrop: true,
       autoStartNextHand: true,
       autoStartPaused: false,
-      autoStartDelayMs: 3500,
+      showdownDelayMs: 4000,
       autoStartTimer: null,
       nextHandAt: 0,
       totalRakeCollected: 0,
       handCount: 0,
       seats: Array(10).fill(null),
-      spectators: {},
+      players: {},          // socketId -> { id, name }
+      pendingRequests: [],  // [{ socketId, name, seatIdx, chips, requestedAt }]
+      chatMessages: [],     // 핸디/방장 전용 대화 채팅 (진행 상황 업데이트 없음)
       deck: [],
       communityCards: [],
       pot: 0,
@@ -111,8 +115,7 @@ function getOrCreateRoom(roomId) {
       dealerSeat: -1,
       turnSeat: -1,
       currentBet: 0,
-      minRaise: 5000,
-      logs: ['방이 생성되었습니다. (2,000/5,000 Ante 1,000 · Rake 5% Cap 35,000)']
+      minRaise: 5000
     };
   }
   return rooms[roomId];
@@ -126,32 +129,25 @@ function clearAutoStartTimer(room) {
   room.nextHandAt = 0;
 }
 
-function scheduleAutoStart(room) {
+function scheduleShowdownNextHand(room) {
   clearAutoStartTimer(room);
   if (!room.autoStartNextHand || room.autoStartPaused) return;
   const readyCount = room.seats.filter(p => p && p.chips > 0).length;
   if (readyCount < 2) return;
 
-  room.nextHandAt = Date.now() + room.autoStartDelayMs;
-  addLog(room, `⏱️ ${Math.round(room.autoStartDelayMs / 1000)}초 후 다음 핸드가 자동 시작됩니다.`);
+  room.nextHandAt = Date.now() + room.showdownDelayMs;
   room.autoStartTimer = setTimeout(() => {
     room.autoStartTimer = null;
     room.nextHandAt = 0;
-    if ((room.stage === 'SHOWDOWN' || room.stage === 'WAITING') && room.autoStartNextHand && !room.autoStartPaused) {
+    if (room.stage === 'SHOWDOWN' && room.autoStartNextHand && !room.autoStartPaused) {
       startHand(room);
     }
-  }, room.autoStartDelayMs);
-}
-
-function addLog(room, msg) {
-  room.logs.unshift(msg);
-  if (room.logs.length > 50) room.logs.pop();
+  }, room.showdownDelayMs);
 }
 
 function calculateRake(room, potAmount, sawFlop) {
   if (potAmount <= 0) return { distributablePot: 0, rakeAmount: 0 };
   if (room.noFlopNoDrop && !sawFlop) {
-    addLog(room, `🛡️ No Flop No Drop (프리플랍 종료 레이크 면제)`);
     return { distributablePot: potAmount, rakeAmount: 0 };
   }
   const pct = Math.max(0, Number(room.rakePercent) || 0);
@@ -160,7 +156,6 @@ function calculateRake(room, potAmount, sawFlop) {
   const rakeAmount = cap > 0 ? Math.min(cap, rawRake) : rawRake;
   const distributablePot = Math.max(0, potAmount - rakeAmount);
   room.totalRakeCollected += rakeAmount;
-  if (rakeAmount > 0) addLog(room, `🏦 레이크 ${rakeAmount.toLocaleString()} 차감 완료`);
   return { distributablePot, rakeAmount };
 }
 
@@ -176,12 +171,13 @@ function getNextOccupiedSeat(room, fromSeat, filterFn) {
 function startHand(room) {
   clearAutoStartTimer(room);
   room.autoStartPaused = false;
+
   const readySeats = [];
   for (let i = 0; i < 10; i++) {
     if (room.seats[i] && room.seats[i].chips > 0) readySeats.push(i);
   }
   if (readySeats.length < 2) {
-    addLog(room, '⚠️ 최소 2명 이상 착석(칩 보유)해야 게임을 시작할 수 있습니다.');
+    room.stage = 'WAITING';
     broadcastRoom(room);
     return;
   }
@@ -205,10 +201,12 @@ function startHand(room) {
       p.acted = false;
       p.hand = [room.deck.pop(), room.deck.pop()];
       p.handRank = '';
+      p.lastWin = 0;
     } else if (p) {
       p.inHand = false;
       p.hand = [];
       p.handRank = '';
+      p.lastWin = 0;
     }
   }
 
@@ -227,7 +225,6 @@ function startHand(room) {
   postBlind(room, bbSeat, room.bb, 'BB');
 
   room.turnSeat = getNextOccupiedSeat(room, bbSeat, p => p.inHand && !p.allIn);
-  addLog(room, `🃏 핸드 #${room.handCount} 시작 (딜러: ${room.seats[room.dealerSeat].name} · ${room.sb.toLocaleString()}/${room.bb.toLocaleString()} Ante ${room.ante.toLocaleString()})`);
   broadcastRoom(room);
 }
 
@@ -239,10 +236,9 @@ function postAnte(room, seatIdx, amount) {
   p.totalContribution += actual;
   room.pot += actual;
   if (p.chips === 0) p.allIn = true;
-  addLog(room, `${p.name} [BB Ante] ${actual.toLocaleString()} 지불`);
 }
 
-function postBlind(room, seatIdx, amount, label) {
+function postBlind(room, seatIdx, amount) {
   const p = room.seats[seatIdx];
   const actual = Math.min(p.chips, amount);
   p.chips -= actual;
@@ -250,7 +246,6 @@ function postBlind(room, seatIdx, amount, label) {
   p.totalContribution += actual;
   room.pot += actual;
   if (p.chips === 0) p.allIn = true;
-  addLog(room, `${p.name} [${label}] ${actual.toLocaleString()} 지불`);
 }
 
 function advanceStageOrTurn(room) {
@@ -264,11 +259,11 @@ function advanceStageOrTurn(room) {
     const sawFlop = room.communityCards.length >= 3;
     const { distributablePot } = calculateRake(room, room.pot, sawFlop);
     winner.chips += distributablePot;
-    addLog(room, `🏆 ${winner.name} 단독 승리! (+${distributablePot.toLocaleString()})`);
+    winner.lastWin = distributablePot;
     room.pot = 0;
     room.stage = 'SHOWDOWN';
     room.turnSeat = -1;
-    scheduleAutoStart(room);
+    scheduleShowdownNextHand(room);
     broadcastRoom(room);
     return;
   }
@@ -293,15 +288,12 @@ function advanceStageOrTurn(room) {
     if (room.stage === 'PREFLOP') {
       room.stage = 'FLOP';
       room.communityCards.push(room.deck.pop(), room.deck.pop(), room.deck.pop());
-      addLog(room, '--- FLOP 오픈 ---');
     } else if (room.stage === 'FLOP') {
       room.stage = 'TURN';
       room.communityCards.push(room.deck.pop());
-      addLog(room, '--- TURN 오픈 ---');
     } else if (room.stage === 'TURN') {
       room.stage = 'RIVER';
       room.communityCards.push(room.deck.pop());
-      addLog(room, '--- RIVER 오픈 ---');
     } else if (room.stage === 'RIVER') {
       resolveShowdown(room);
       return;
@@ -362,7 +354,7 @@ function resolveShowdown(room) {
     winners.forEach((w, idx) => {
       const winAmt = share + (idx === 0 ? remainder : 0);
       w.player.chips += winAmt;
-      addLog(room, `🎉 쇼다운 승자: ${w.player.name} (${w.rankName}) +${winAmt.toLocaleString()}`);
+      w.player.lastWin = (w.player.lastWin || 0) + winAmt;
     });
   }
 
@@ -370,23 +362,25 @@ function resolveShowdown(room) {
     const bestScore = Math.max(...contenders.map(c => c.score));
     const winners = contenders.filter(c => c.score === bestScore);
     winners[0].player.chips += remainingPot;
-    addLog(room, `➕ 잔여 팟 ${remainingPot.toLocaleString()} → ${winners[0].player.name}`);
+    winners[0].player.lastWin = (winners[0].player.lastWin || 0) + remainingPot;
   }
 
   room.pot = 0;
-  scheduleAutoStart(room);
+  scheduleShowdownNextHand(room);
   broadcastRoom(room);
 }
 
 function broadcastRoom(room) {
-  const allSockets = [...Object.keys(room.spectators), ...room.seats.filter(Boolean).map(p => p.id)];
-  const uniqueSockets = [...new Set(allSockets)];
+  const socketIds = new Set([
+    ...Object.keys(room.players),
+    ...(room.hostSocketId ? [room.hostSocketId] : [])
+  ]);
 
-  uniqueSockets.forEach(sockId => {
-    const isHost = room.hostId === sockId;
+  socketIds.forEach(sockId => {
+    const isHost = room.hostSocketId === sockId;
     const sanitizedSeats = room.seats.map(p => {
       if (!p) return null;
-      const showCards = (p.id === sockId) || (room.stage === 'SHOWDOWN' && p.inHand && !p.folded);
+      const showCards = (p.id === sockId) || isHost || (room.stage === 'SHOWDOWN' && p.inHand && !p.folded);
       return {
         id: p.id,
         name: p.name,
@@ -396,14 +390,19 @@ function broadcastRoom(room) {
         folded: p.folded,
         allIn: p.allIn,
         handRank: p.handRank,
+        lastWin: p.lastWin || 0,
         hand: showCards ? p.hand : (p.inHand && !p.folded ? [{ hidden: true }, { hidden: true }] : [])
       };
     });
 
+    const myPendingSeats = room.pendingRequests
+      .filter(r => r.socketId === sockId)
+      .map(r => r.seatIdx);
+
     io.to(sockId).emit('roomState', {
       id: room.id,
-      hostId: room.hostId,
       myId: sockId,
+      role: isHost ? 'HOST' : 'HANDY',
       isHost,
       startingChips: room.startingChips,
       sb: room.sb,
@@ -414,20 +413,21 @@ function broadcastRoom(room) {
       noFlopNoDrop: room.noFlopNoDrop,
       autoStartNextHand: room.autoStartNextHand,
       autoStartPaused: room.autoStartPaused,
+      showdownDelayMs: room.showdownDelayMs,
       nextHandAt: room.nextHandAt,
       totalRakeCollected: isHost ? room.totalRakeCollected : 0,
       handCount: room.handCount,
       seats: sanitizedSeats,
-      spectatorCount: Object.keys(room.spectators).length,
-      spectators: Object.values(room.spectators),
+      pendingRequests: isHost ? room.pendingRequests : [],
+      myPendingSeats,
+      chatMessages: room.chatMessages,
       communityCards: room.communityCards,
       pot: room.pot,
       stage: room.stage,
       dealerSeat: room.dealerSeat,
       turnSeat: room.turnSeat,
       currentBet: room.currentBet,
-      minRaise: room.minRaise,
-      logs: room.logs
+      minRaise: room.minRaise
     });
   });
 }
@@ -435,41 +435,77 @@ function broadcastRoom(room) {
 io.on('connection', (socket) => {
   let currentRoomId = null;
 
-  socket.on('joinRoom', ({ roomId, name }) => {
+  socket.on('joinRoom', ({ roomId, name, role, hostKey }) => {
     const cleanRoom = (roomId || 'friends').trim();
-    const cleanName = (name || '플레이어').trim().slice(0, 12);
+    const cleanName = (name || '핸디').trim().slice(0, 12);
     currentRoomId = cleanRoom;
-
     const room = getOrCreateRoom(cleanRoom);
     socket.join(cleanRoom);
 
-    if (!room.hostId) {
-      room.hostId = socket.id;
-      addLog(room, `👑 ${cleanName}님이 방장으로 입장했습니다.`);
+    if (role === 'HOST') {
+      if (hostKey !== HOST_KEY) {
+        socket.emit('authError', '방장 관리자 키가 올바르지 않습니다.');
+        return;
+      }
+      room.hostSocketId = socket.id;
+      socket.emit('authSuccess', { role: 'HOST' });
     } else {
-      addLog(room, `👋 ${cleanName}님이 입장했습니다 (관전 대기중).`);
+      if (room.hostSocketId === socket.id) room.hostSocketId = null;
+      room.players[socket.id] = { id: socket.id, name: cleanName };
+      socket.emit('authSuccess', { role: 'HANDY' });
     }
 
-    room.spectators[socket.id] = { id: socket.id, name: cleanName };
     broadcastRoom(room);
   });
 
-  socket.on('sitDown', (seatIdx) => {
+  // 핸디 착석 요청 → 방장 승인 대기
+  socket.on('requestSeat', (seatIdx) => {
     const room = rooms[currentRoomId];
-    if (!room || seatIdx < 0 || seatIdx > 9) return;
-    if (room.seats[seatIdx]) return;
+    if (!room || room.hostSocketId === socket.id) return;
+    if (seatIdx < 0 || seatIdx > 9 || room.seats[seatIdx]) return;
 
-    const alreadySeated = room.seats.findIndex(p => p && p.id === socket.id);
-    if (alreadySeated !== -1) return;
+    const alreadySeated = room.seats.some(p => p && p.id === socket.id);
+    if (alreadySeated) return;
 
-    const spec = room.spectators[socket.id];
-    const name = spec ? spec.name : '플레이어';
-    delete room.spectators[socket.id];
+    const player = room.players[socket.id];
+    if (!player) return;
 
-    room.seats[seatIdx] = {
-      id: socket.id,
-      name,
-      chips: room.startingChips,
+    const exists = room.pendingRequests.some(r => r.socketId === socket.id && r.seatIdx === seatIdx);
+    if (!exists) {
+      room.pendingRequests.push({
+        socketId: socket.id,
+        name: player.name,
+        seatIdx,
+        chips: room.startingChips,
+        requestedAt: Date.now()
+      });
+    }
+    broadcastRoom(room);
+  });
+
+  // 방장 착석 승인 (스택 조정 가능)
+  socket.on('hostApproveSeat', ({ socketId, seatIdx, chips }) => {
+    const room = rooms[currentRoomId];
+    if (!room || room.hostSocketId !== socket.id) return;
+    const idx = Number(seatIdx);
+    if (idx < 0 || idx > 9 || room.seats[idx]) return;
+
+    const reqIndex = room.pendingRequests.findIndex(r => r.socketId === socketId && r.seatIdx === idx);
+    const req = reqIndex !== -1 ? room.pendingRequests[reqIndex] : null;
+    const player = room.players[socketId];
+    if (!player) {
+      if (reqIndex !== -1) room.pendingRequests.splice(reqIndex, 1);
+      broadcastRoom(room);
+      return;
+    }
+
+    room.pendingRequests = room.pendingRequests.filter(r => r.socketId !== socketId);
+    const assignChips = Math.max(0, Number(chips) || (req ? req.chips : room.startingChips));
+
+    room.seats[idx] = {
+      id: socketId,
+      name: player.name,
+      chips: assignChips,
       bet: 0,
       totalContribution: 0,
       inHand: false,
@@ -477,9 +513,42 @@ io.on('connection', (socket) => {
       allIn: false,
       acted: false,
       hand: [],
-      handRank: ''
+      handRank: '',
+      lastWin: 0
     };
-    addLog(room, `🪑 ${name}님이 ${seatIdx + 1}번 좌석에 앉았습니다. (${room.startingChips.toLocaleString()})`);
+    broadcastRoom(room);
+  });
+
+  // 방장 착석 거절
+  socket.on('hostRejectSeat', ({ socketId, seatIdx }) => {
+    const room = rooms[currentRoomId];
+    if (!room || room.hostSocketId !== socket.id) return;
+    room.pendingRequests = room.pendingRequests.filter(
+      r => !(r.socketId === socketId && (seatIdx === undefined || r.seatIdx === Number(seatIdx)))
+    );
+    broadcastRoom(room);
+  });
+
+  // 핸디/방장 채팅
+  socket.on('sendChat', (text) => {
+    const room = rooms[currentRoomId];
+    if (!room) return;
+    const cleanText = String(text || '').trim().slice(0, 160);
+    if (!cleanText) return;
+
+    const isHost = room.hostSocketId === socket.id;
+    const sender = isHost
+      ? '👑 방장'
+      : (room.players[socket.id]?.name || '핸디');
+
+    room.chatMessages.push({
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      sender,
+      isHost,
+      text: cleanText,
+      time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    });
+    if (room.chatMessages.length > 80) room.chatMessages.shift();
     broadcastRoom(room);
   });
 
@@ -490,9 +559,7 @@ io.on('connection', (socket) => {
     if (seatIdx === -1) return;
 
     const p = room.seats[seatIdx];
-    room.spectators[socket.id] = { id: socket.id, name: p.name };
     room.seats[seatIdx] = null;
-    addLog(room, `🚶 ${p.name}님이 자리에서 일어나 관전 모드로 전환했습니다.`);
 
     if (room.stage !== 'WAITING' && room.stage !== 'SHOWDOWN' && p.inHand && !p.folded) {
       advanceStageOrTurn(room);
@@ -510,7 +577,6 @@ io.on('connection', (socket) => {
     if (type === 'FOLD') {
       p.folded = true;
       p.acted = true;
-      addLog(room, `${p.name}: 폴드 (Fold)`);
     } else if (type === 'CALL') {
       const toCall = room.currentBet - p.bet;
       const actual = Math.min(p.chips, toCall);
@@ -520,7 +586,6 @@ io.on('connection', (socket) => {
       room.pot += actual;
       p.acted = true;
       if (p.chips === 0) p.allIn = true;
-      addLog(room, actual === 0 ? `${p.name}: 체크 (Check)` : `${p.name}: 콜 (${actual.toLocaleString()})`);
     } else if (type === 'RAISE') {
       const targetBet = Math.max(room.currentBet + room.minRaise, Number(amount) || 0);
       const needed = targetBet - p.bet;
@@ -544,46 +609,43 @@ io.on('connection', (socket) => {
       room.pot += actual;
       p.acted = true;
       if (p.chips === 0) p.allIn = true;
-      addLog(room, p.allIn ? `${p.name}: 올인! (${finalBet.toLocaleString()})` : `${p.name}: 레이즈 → ${finalBet.toLocaleString()}`);
     }
 
     advanceStageOrTurn(room);
   });
 
+  // --- 방장 컨트롤 ---
   socket.on('hostStartHand', () => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
+    if (!room || room.hostSocketId !== socket.id) return;
     room.autoStartNextHand = true;
     startHand(room);
   });
 
   socket.on('hostPauseAutoStart', () => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
+    if (!room || room.hostSocketId !== socket.id) return;
     room.autoStartPaused = !room.autoStartPaused;
     if (room.autoStartPaused) {
       clearAutoStartTimer(room);
-      addLog(room, `⏸️ 방장이 자동 핸드 시작을 일시정지했습니다.`);
-    } else {
-      addLog(room, `▶️ 방장이 자동 핸드 시작을 재개했습니다.`);
-      if (room.stage === 'SHOWDOWN' || room.stage === 'WAITING') scheduleAutoStart(room);
+    } else if (room.stage === 'SHOWDOWN') {
+      scheduleShowdownNextHand(room);
     }
     broadcastRoom(room);
   });
 
   socket.on('hostStopTable', () => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
+    if (!room || room.hostSocketId !== socket.id) return;
     room.autoStartNextHand = false;
     room.autoStartPaused = false;
     clearAutoStartTimer(room);
-    addLog(room, `⏹️ 방장이 자동 핸드 시작을 정지했습니다.`);
     broadcastRoom(room);
   });
 
   socket.on('hostUpdateSettings', ({ sb, bb, ante, startingChips, rakePercent, rakeCap, noFlopNoDrop, autoStartNextHand }) => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
+    if (!room || room.hostSocketId !== socket.id) return;
 
     if (sb !== undefined && Number(sb) > 0) room.sb = Number(sb);
     if (bb !== undefined && Number(bb) > 0) room.bb = Number(bb);
@@ -597,43 +659,44 @@ io.on('connection', (socket) => {
       if (!room.autoStartNextHand) {
         room.autoStartPaused = false;
         clearAutoStartTimer(room);
-      } else if (room.stage === 'SHOWDOWN' || room.stage === 'WAITING') {
-        scheduleAutoStart(room);
+      } else if (room.stage === 'SHOWDOWN') {
+        scheduleShowdownNextHand(room);
       }
     }
-
-    addLog(room, `⚙️ 설정 변경: ${room.sb.toLocaleString()}/${room.bb.toLocaleString()} Ante ${room.ante.toLocaleString()}, 레이크 ${room.rakePercent}% (Cap ${room.rakeCap.toLocaleString()}), 자동시작 ${room.autoStartNextHand ? 'ON' : 'OFF'}`);
     broadcastRoom(room);
   });
 
-  socket.on('hostResetRakeStats', () => {
+  socket.on('hostSetSeatChips', ({ seatIdx, chips }) => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
-    room.totalRakeCollected = 0;
-    room.handCount = 0;
-    addLog(room, `🔄 누적 레이크 및 핸드 카운트가 초기화되었습니다.`);
+    if (!room || room.hostSocketId !== socket.id) return;
+    const p = room.seats[seatIdx];
+    if (!p) return;
+    p.chips = Math.max(0, Number(chips) || 0);
     broadcastRoom(room);
   });
 
   socket.on('hostRebuy', ({ seatIdx, amount }) => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
+    if (!room || room.hostSocketId !== socket.id) return;
     const p = room.seats[seatIdx];
     if (!p) return;
-    const addAmt = Number(amount) || room.startingChips;
-    p.chips += addAmt;
-    addLog(room, `💰 방장이 ${p.name}에게 ${addAmt.toLocaleString()} 리바이 지급`);
+    p.chips += Number(amount) || room.startingChips;
     broadcastRoom(room);
   });
 
   socket.on('hostKick', (seatIdx) => {
     const room = rooms[currentRoomId];
-    if (!room || room.hostId !== socket.id) return;
-    const p = room.seats[seatIdx];
-    if (!p) return;
-    room.spectators[p.id] = { id: p.id, name: p.name };
+    if (!room || room.hostSocketId !== socket.id) return;
+    if (!room.seats[seatIdx]) return;
     room.seats[seatIdx] = null;
-    addLog(room, `🚫 방장이 ${p.name}님을 자리에서 비웠습니다.`);
+    broadcastRoom(room);
+  });
+
+  socket.on('hostResetRakeStats', () => {
+    const room = rooms[currentRoomId];
+    if (!room || room.hostSocketId !== socket.id) return;
+    room.totalRakeCollected = 0;
+    room.handCount = 0;
     broadcastRoom(room);
   });
 
@@ -641,22 +704,16 @@ io.on('connection', (socket) => {
     const room = rooms[currentRoomId];
     if (!room) return;
 
-    delete room.spectators[socket.id];
+    delete room.players[socket.id];
+    room.pendingRequests = room.pendingRequests.filter(r => r.socketId !== socket.id);
+
     const seatIdx = room.seats.findIndex(p => p && p.id === socket.id);
     if (seatIdx !== -1) {
-      const p = room.seats[seatIdx];
-      addLog(room, `🔌 ${p.name}님 연결 끊김`);
       room.seats[seatIdx] = null;
     }
 
-    if (room.hostId === socket.id) {
-      const nextSeated = room.seats.find(Boolean);
-      const nextSpec = Object.values(room.spectators)[0];
-      room.hostId = nextSeated ? nextSeated.id : (nextSpec ? nextSpec.id : null);
-      if (room.hostId) {
-        const newHostName = nextSeated ? nextSeated.name : nextSpec.name;
-        addLog(room, `👑 방장이 ${newHostName}님에게 위임되었습니다.`);
-      }
+    if (room.hostSocketId === socket.id) {
+      room.hostSocketId = null;
     }
 
     if (room.stage !== 'WAITING' && room.stage !== 'SHOWDOWN') {
