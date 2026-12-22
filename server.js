@@ -432,6 +432,54 @@ function resolveShowdown(room) {
   broadcastRoom(room);
 }
 
+function getProjectedWinners(room) {
+  if (!room || room.stage === 'WAITING' || room.stage === 'SHOWDOWN') return [];
+  const aliveSeats = [];
+  for (let i = 0; i < 10; i++) {
+    const p = room.seats[i];
+    if (p && p.inHand && !p.folded && Array.isArray(p.hand) && p.hand.length >= 2) {
+      aliveSeats.push({ seat: i, player: p });
+    }
+  }
+  if (aliveSeats.length === 0) return [];
+  if (aliveSeats.length === 1) {
+    return [{
+      seatIdx: aliveSeats[0].seat,
+      seatNumber: aliveSeats[0].seat + 1,
+      name: aliveSeats[0].player.name,
+      handName: '올폴드 확정'
+    }];
+  }
+
+  const currentBoard = Array.isArray(room.communityCards) ? room.communityCards : [];
+  const needed = Math.max(0, 5 - currentBoard.length);
+  if (!Array.isArray(room.deck) || room.deck.length < needed) return [];
+  const remainingBoard = needed > 0 ? room.deck.slice(-needed).reverse() : [];
+  const fullBoard = [...currentBoard, ...remainingBoard];
+  if (fullBoard.length < 5) return [];
+
+  const evaluated = aliveSeats.map(({ seat, player }) => {
+    const res = evaluate7([...player.hand, ...fullBoard]);
+    return {
+      seatIdx: seat,
+      seatNumber: seat + 1,
+      name: player.name,
+      score: res.score,
+      handName: res.name
+    };
+  });
+
+  const bestScore = Math.max(...evaluated.map(e => e.score));
+  return evaluated
+    .filter(e => e.score === bestScore)
+    .map(({ seatIdx, seatNumber, name, handName }) => ({
+      seatIdx,
+      seatNumber,
+      name,
+      handName
+    }));
+}
+
 function getUpcomingBoard(room) {
   if (!room || room.stage === 'WAITING' || room.stage === 'SHOWDOWN') return [];
   const currentCount = Array.isArray(room.communityCards) ? room.communityCards.length : 0;
@@ -522,6 +570,7 @@ function broadcastRoom(room) {
       canRabbitHunt: room.stage === 'SHOWDOWN' && Array.isArray(room.rabbitCards) && room.rabbitCards.length > 0 && room.communityCards.length < 5,
       rabbitHuntedCount: room.rabbitHuntedCount || 0,
       upcomingBoard: isHost ? getUpcomingBoard(room) : null,
+      projectedWinners: isHost ? getProjectedWinners(room) : null,
       currentBet: room.currentBet,
       minRaise: room.minRaise
     });
