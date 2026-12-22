@@ -9,6 +9,10 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 const HOST_KEY = process.env.HOST_KEY || 'admin2026';
 
 const SUITS = ['s', 'h', 'd', 'c'];
@@ -115,6 +119,8 @@ function getOrCreateRoom(roomId) {
       players: {},          // socketId -> { id, name }
       pendingRequests: [],  // [{ socketId, name, seatIdx, chips, requestedAt }]
       chatMessages: [],     // 핸디/방장 전용 대화 채팅 (진행 상황 업데이트 없음)
+      handLogs: [],         // 핸드 진행/베팅/쇼다운 로그
+      potBreakdown: [],     // 메인팟/사이드팟 분배 내역
       deck: [],
       communityCards: [],
       pot: 0,
@@ -209,6 +215,17 @@ function getNextOccupiedSeat(room, fromSeat, filterFn) {
   return -1;
 }
 
+function pushHandLog(room, text) {
+  if (!room || !text) return;
+  if (!Array.isArray(room.handLogs)) room.handLogs = [];
+  room.handLogs.push({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    text: String(text).slice(0, 180),
+    time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+  });
+  if (room.handLogs.length > 100) room.handLogs.shift();
+}
+
 function startHand(room) {
   clearAutoStartTimer(room);
   room.autoStartPaused = false;
@@ -232,6 +249,7 @@ function startHand(room) {
   room.allFoldWin = false;
   room.rabbitCards = [];
   room.rabbitHuntedCount = 0;
+  room.potBreakdown = [];
   room.currentBet = room.bb;
   room.minRaise = room.bb;
 
@@ -271,6 +289,7 @@ function startHand(room) {
   postBlind(room, sbSeat, room.sb, 'SB');
   postBlind(room, bbSeat, room.bb, 'BB');
 
+  pushHandLog(room, `#${room.handCount} 핸드 시작 (D: ${room.dealerSeat + 1}번, SB ${room.sb.toLocaleString()}/BB ${room.bb.toLocaleString()})`);
   room.turnSeat = getNextOccupiedSeat(room, bbSeat, p => p.inHand && !p.allIn);
   startTurnTimer(room);
   broadcastRoom(room);
@@ -309,6 +328,12 @@ function advanceStageOrTurn(room) {
     winner.chips += distributablePot;
     winner.lastWin = distributablePot;
     winner.handRank = '';
+    room.potBreakdown = [{
+      label: '메인팟 (올폴드)',
+      amount: distributablePot,
+      winners: [{ seatIdx: alive[0], seatNumber: alive[0] + 1, name: winner.name, amount: distributablePot, handName: '' }]
+    }];
+    pushHandLog(room, `🏆 ${alive[0] + 1}번 ${winner.name} 올폴드 승리 (+${distributablePot.toLocaleString()})`);
     room.pot = 0;
     room.stage = 'SHOWDOWN';
     room.allFoldWin = true;
@@ -390,6 +415,9 @@ function resolveShowdown(room) {
   const contributors = room.seats.filter(p => p && p.totalContribution > 0);
   const totalContribSum = contributors.reduce((sum, p) => sum + p.totalContribution, 0);
 
+  const breakdown = [];
+  let potIndex = 0;
+
   while (remainingPot > 0 && contenders.length > 0) {
     const activeContenders = contenders.filter(c => c.player.totalContribution > 0);
     if (activeContenders.length === 0) break;
@@ -413,11 +441,28 @@ function resolveShowdown(room) {
     const share = Math.floor(sidePot / winners.length);
     const remainder = sidePot % winners.length;
 
+    const potWinners = [];
     winners.forEach((w, idx) => {
       const winAmt = share + (idx === 0 ? remainder : 0);
       w.player.chips += winAmt;
       w.player.lastWin = (w.player.lastWin || 0) + winAmt;
+      potWinners.push({
+        seatIdx: w.seat,
+        seatNumber: w.seat + 1,
+        name: w.player.name,
+        amount: winAmt,
+        handName: w.rankName
+      });
     });
+
+    if (sidePot > 0) {
+      breakdown.push({
+        label: potIndex === 0 ? '메인팟' : `사이드팟 ${potIndex}`,
+        amount: sidePot,
+        winners: potWinners
+      });
+      potIndex += 1;
+    }
   }
 
   if (remainingPot > 0 && contenders.length > 0) {
@@ -425,6 +470,19 @@ function resolveShowdown(room) {
     const winners = contenders.filter(c => c.score === bestScore);
     winners[0].player.chips += remainingPot;
     winners[0].player.lastWin = (winners[0].player.lastWin || 0) + remainingPot;
+    if (breakdown.length > 0) {
+      breakdown[breakdown.length - 1].amount += remainingPot;
+      breakdown[breakdown.length - 1].winners[0].amount += remainingPot;
+    }
+  }
+
+  room.potBreakdown = breakdown;
+  if (breakdown.length > 0) {
+    const summary = breakdown.map(b =>
+      `${b.label}(${b.amount.toLocaleString()}): ` +
+      b.winners.map(w => `${w.seatNumber}번 ${w.name} ${w.handName}`).join(', ')
+    ).join(' / ');
+    pushHandLog(room, `🏆 쇼다운 · ${summary}`);
   }
 
   room.pot = 0;
@@ -520,6 +578,7 @@ function broadcastRoom(room) {
         id: p.id,
         name: p.name,
         chips: p.chips,
+        totalBuyIn: p.totalBuyIn || room.startingChips,
         bet: p.bet,
         inHand: p.inHand,
         folded: p.folded,
@@ -558,6 +617,8 @@ function broadcastRoom(room) {
       pendingRequests: isHost ? room.pendingRequests : [],
       myPendingSeats,
       chatMessages: room.chatMessages,
+      handLogs: room.handLogs || [],
+      potBreakdown: room.potBreakdown || [],
       communityCards: room.communityCards,
       pot: room.pot,
       stage: room.stage,
@@ -651,6 +712,7 @@ io.on('connection', (socket) => {
       id: socketId,
       name: player.name,
       chips: assignChips,
+      totalBuyIn: assignChips,
       bet: 0,
       totalContribution: 0,
       inHand: false,
@@ -730,6 +792,7 @@ io.on('connection', (socket) => {
     if (type === 'FOLD') {
       p.folded = true;
       p.acted = true;
+      pushHandLog(room, `${room.turnSeat + 1}번 ${p.name} 폴드`);
     } else if (type === 'CALL') {
       const toCall = room.currentBet - p.bet;
       const actual = Math.min(p.chips, toCall);
@@ -739,6 +802,7 @@ io.on('connection', (socket) => {
       room.pot += actual;
       p.acted = true;
       if (p.chips === 0) p.allIn = true;
+      pushHandLog(room, `${room.turnSeat + 1}번 ${p.name} ${toCall === 0 ? '체크' : '콜 ' + actual.toLocaleString()}${p.allIn ? ' (ALL-IN)' : ''}`);
     } else if (type === 'RAISE') {
       const targetBet = Math.max(room.currentBet + room.minRaise, Number(amount) || 0);
       const needed = targetBet - p.bet;
@@ -762,6 +826,7 @@ io.on('connection', (socket) => {
       room.pot += actual;
       p.acted = true;
       if (p.chips === 0) p.allIn = true;
+      pushHandLog(room, `${room.turnSeat + 1}번 ${p.name} 레이즈 → ${finalBet.toLocaleString()}${p.allIn ? ' (ALL-IN)' : ''}`);
     }
 
     advanceStageOrTurn(room);
@@ -833,7 +898,9 @@ io.on('connection', (socket) => {
     if (!room || room.hostSocketId !== socket.id) return;
     const p = room.seats[seatIdx];
     if (!p) return;
-    p.chips += Number(amount) || room.startingChips;
+    const addAmt = Number(amount) || room.startingChips;
+    p.chips += addAmt;
+    p.totalBuyIn = (p.totalBuyIn || room.startingChips) + addAmt;
     broadcastRoom(room);
   });
 
