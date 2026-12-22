@@ -91,9 +91,8 @@
     .card.mini { width: 54px; height: 78px; font-size: 19px; border-radius: 8px; }
 
     .seat {
-      position: absolute; width: 156px; transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.94); border: 2px solid #334155; border-radius: 16px;
-      padding: 9px; text-align: center; transition: 0.2s; z-index: 10;
+      position: absolute; width: 162px; transform: translate(-50%, -50%);
+      background: transparent; border: none; padding: 0; text-align: center; transition: 0.2s; z-index: 10;
     }
     .seat.active-turn { border-color: #facc15; box-shadow: 0 0 22px rgba(250, 204, 21, 0.85); }
     .seat.folded { opacity: 0.45; }
@@ -108,10 +107,26 @@
     .seat-cards { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
 
     /* 카드와 분리된 독립 베팅 칩 배지 */
+    .seat-header {
+      background: rgba(15, 23, 42, 0.96); border: 2px solid #334155; border-radius: 14px;
+      padding: 7px 9px; box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    }
+    .seat.active-turn .seat-header { border-color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.75); }
+    .seat.away .seat-header { border-color: #f97316; background: rgba(67, 20, 7, 0.92); }
+    .away-tag { font-size: 11px; color: #fdba74; font-weight: 900; margin-top: 2px; }
+    .seat-cards-wrap { margin-top: 7px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .action-bar-wrap {
+      width: 124px; height: 7px; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 999px; overflow: hidden;
+    }
+    .action-bar-fill {
+      height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
+      transition: width 0.1s linear;
+    }
     .seat-bet-chip {
-      position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+      margin-top: 4px;
       background: #fef08a; border: 2px solid #ca8a04; color: #0f172a;
-      font-size: 13px; font-weight: 900; padding: 3px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 900; padding: 2px 11px; border-radius: 999px;
       white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
     }
     .dealer-btn {
@@ -190,7 +205,7 @@
       </div>
       <input id="roomInput" type="text" placeholder="방 코드 (예: friends)" value="friends" />
       <input id="nameInput" type="text" placeholder="핸디 닉네임 입력" maxlength="10" />
-      <input id="hostKeyInput" type="password" placeholder="방장 관리자 키 (기본: admin2026)" style="display:none;" />
+      <input id="hostKeyInput" type="password" autocomplete="new-password" placeholder="방장 관리자 키 (화면에는 ••••로 숨김)" style="display:none;" />
       <button type="button" class="submit-btn" onclick="joinGame()">입장하기</button>
     </div>
   </div>
@@ -204,8 +219,9 @@
       <span id="pendingBadge" style="display:none; background:#facc15; color:#000; padding:5px 11px; border-radius:999px; font-weight:900; font-size:13px;">착석요청: 0</span>
     </div>
     <div class="top-btns">
+      <button class="btn-sm" id="soundBtn" onclick="toggleSound()">🔊 소리 ON</button>
       <button class="btn-sm" onclick="copyInviteLink()">🔗 링크 복사</button>
-      <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">🚶 자리 비우기</button>
+      <button class="btn-sm" id="standBtn" style="display:none;" onclick="socket.emit('standUp')">💤 자리 비우기</button>
       <button class="btn-sm primary" id="startHandBtn" style="display:none;" onclick="socket.emit('hostStartHand')">▶ 핸드 시작</button>
       <button class="btn-sm pause" id="pauseBtn" style="display:none;" onclick="socket.emit('hostPauseAutoStart')">⏸ 푸시</button>
       <button class="btn-sm stop" id="stopBtn" style="display:none;" onclick="socket.emit('hostStopTable')">⏹ 정지</button>
@@ -298,6 +314,56 @@
     ];
 
     const SUIT_ICON = { s: '♠', h: '♥', d: '♦', c: '♣' };
+    let soundEnabled = true;
+    let audioCtx = null;
+    let lastHandCount = 0;
+    let lastCommCount = 0;
+    let lastTurnSeat = -1;
+    let lastStage = '';
+    let boardAnimTimers = [];
+    let actionBarInterval = null;
+
+    function formatRank(rank) {
+      return rank === 'T' ? '10' : rank;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 소리 ON' : '🔇 소리 OFF';
+      if (soundEnabled) playTone(660, 0.08, 'sine');
+    }
+
+    function playTone(freq, duration = 0.1, type = 'triangle', gainVal = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playCardDealSound() {
+      playTone(520, 0.055, 'triangle', 0.07);
+    }
+
+    function playChipSound() {
+      playTone(880, 0.06, 'sine', 0.06);
+      setTimeout(() => playTone(1120, 0.07, 'sine', 0.05), 45);
+    }
+
+    function playTurnAlertSound() {
+      playTone(740, 0.09, 'square', 0.04);
+      setTimeout(() => playTone(980, 0.12, 'square', 0.04), 110);
+    }
 
     function setMode(mode) {
       selectedMode = mode;
@@ -342,7 +408,7 @@
       if (!c) return '';
       if (c.hidden) return `<div class="card ${mini ? 'mini' : ''} hidden"></div>`;
       return `<div class="card ${mini ? 'mini' : ''} suit-${c.suit}">
-        <div>${c.rank}</div>
+        <div>${formatRank(c.rank)}</div>
         <div style="font-size:${mini ? '18px' : '24px'}; line-height:1;">${SUIT_ICON[c.suit]}</div>
       </div>`;
     }
@@ -399,7 +465,11 @@
       }
 
       const mySeatIdx = state.seats.findIndex(p => p && p.id === state.myId);
-      document.getElementById('standBtn').style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
+      const standBtn = document.getElementById('standBtn');
+      standBtn.style.display = mySeatIdx !== -1 ? 'inline-block' : 'none';
+      if (mySeatIdx !== -1) {
+        standBtn.textContent = state.seats[mySeatIdx].away ? '✅ 자리 복귀' : '💤 자리 비우기';
+      }
       document.getElementById('startHandBtn').style.display = state.isHost ? 'inline-block' : 'none';
       const pauseBtn = document.getElementById('pauseBtn');
       pauseBtn.style.display = state.isHost ? 'inline-block' : 'none';
@@ -407,8 +477,42 @@
       document.getElementById('stopBtn').style.display = state.isHost ? 'inline-block' : 'none';
       document.getElementById('hostModalBtn').style.display = state.isHost ? 'inline-block' : 'none';
 
-      document.getElementById('communityCards').innerHTML =
-        state.communityCards.map(c => renderCard(c, false)).join('');
+      const commEl = document.getElementById('communityCards');
+      const targetCards = state.communityCards || [];
+      if (state.handCount !== lastHandCount || targetCards.length < lastCommCount) {
+        boardAnimTimers.forEach(t => clearTimeout(t));
+        boardAnimTimers = [];
+        lastCommCount = 0;
+      }
+      if (targetCards.length > lastCommCount) {
+        const startIdx = lastCommCount;
+        for (let i = startIdx; i < targetCards.length; i++) {
+          const delay = (i - startIdx) * 320;
+          const timer = setTimeout(() => {
+            const slice = targetCards.slice(0, i + 1);
+            commEl.innerHTML = slice.map(c => renderCard(c, false)).join('');
+            playCardDealSound();
+          }, delay);
+          boardAnimTimers.push(timer);
+        }
+        lastCommCount = targetCards.length;
+      } else {
+        commEl.innerHTML = targetCards.map(c => renderCard(c, false)).join('');
+      }
+
+      if (state.handCount !== lastHandCount && state.handCount > 0) {
+        playChipSound();
+        lastHandCount = state.handCount;
+      }
+      if (state.stage === 'SHOWDOWN' && lastStage !== 'SHOWDOWN') {
+        playTone(587, 0.12, 'triangle', 0.08);
+        setTimeout(() => playTone(880, 0.22, 'triangle', 0.08), 120);
+      }
+      if (mySeatIdx !== -1 && state.turnSeat === mySeatIdx && (lastTurnSeat !== mySeatIdx || state.handCount !== lastHandCount)) {
+        playTurnAlertSound();
+      }
+      lastTurnSeat = state.turnSeat;
+      lastStage = state.stage;
 
       const felt = document.getElementById('tableFelt');
       felt.querySelectorAll('.seat').forEach(el => el.remove());
@@ -424,24 +528,39 @@
 
         if (!p) {
           const isPending = (state.myPendingSeats || []).includes(realSeatIdx);
+          const hasAnyPending = (state.myPendingSeats || []).length > 0;
+          const canRequest = !state.isHost && mySeatIdx === -1 && !hasAnyPending;
           seatDiv.className = `seat empty ${isPending ? 'pending' : ''}`;
-          seatDiv.innerHTML = isPending
-            ? `<div style="font-size:13px; color:#facc15; font-weight:900;">⏳ 승인 대기</div>`
-            : `<div style="font-size:14px; color:#cbd5e1; font-weight:800;">+ ${realSeatIdx + 1}번 착석</div>`;
-          if (!state.isHost && mySeatIdx === -1 && !isPending) {
-            seatDiv.onclick = () => socket.emit('requestSeat', realSeatIdx);
+          seatDiv.innerHTML = `<div class="seat-header">${
+            isPending
+              ? `<div style="font-size:13px; color:#facc15; font-weight:900;">⏳ 바인 승인 대기</div>`
+              : `<div style="font-size:14px; color:#cbd5e1; font-weight:800;">+ ${realSeatIdx + 1}번 빈좌석</div>`
+          }</div>`;
+          if (canRequest) {
+            seatDiv.onclick = () => {
+              playChipSound();
+              socket.emit('requestSeat', realSeatIdx);
+            };
+          } else {
+            seatDiv.style.cursor = 'default';
           }
         } else {
           const isTurn = state.turnSeat === realSeatIdx;
           const bbCount = state.bb > 0 ? (p.chips / state.bb).toFixed(1) : '0';
-          seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''}`;
+          seatDiv.className = `seat ${isTurn ? 'active-turn' : ''} ${p.folded ? 'folded' : ''} ${p.away ? 'away' : ''}`;
           seatDiv.innerHTML = `
-            ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
-            <div class="seat-name">${p.name}</div>
-            <div class="seat-chips">${p.chips.toLocaleString()} <span class="seat-bb">(${bbCount}BB)</span></div>
-            <div class="seat-cards">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
-            ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
-            ${p.bet > 0 ? `<div class="seat-bet">BET ${p.bet.toLocaleString()}</div>` : ''}
+            <div class="seat-header">
+              ${state.dealerSeat === realSeatIdx ? '<div class="dealer-btn">D</div>' : ''}
+              <div class="seat-name">${p.name}</div>
+              <div class="seat-chips">${p.chips.toLocaleString()} <span class="seat-bb">(${bbCount}BB)</span></div>
+              ${p.away ? '<div class="away-tag">💤 부재중 (다음 핸드 스킵)</div>' : ''}
+            </div>
+            <div class="seat-cards-wrap">
+              <div class="seat-cards">${(p.hand || []).map(c => renderCard(c, true)).join('')}</div>
+              ${isTurn && state.turnDeadline ? `<div class="action-bar-wrap"><div class="action-bar-fill" id="turnBar_${realSeatIdx}"></div></div>` : ''}
+              ${p.handRank ? `<div class="rank-tag">${p.handRank}${p.lastWin ? ' +' + p.lastWin.toLocaleString() : ''}</div>` : ''}
+              ${p.bet > 0 ? `<div class="seat-bet-chip">BET ${p.bet.toLocaleString()}</div>` : ''}
+            </div>
           `;
         }
         felt.appendChild(seatDiv);
@@ -454,6 +573,7 @@
       chatBox.scrollTop = chatBox.scrollHeight;
 
       renderActionPanel(state, mySeatIdx);
+      startActionBarLoop(state);
       if (document.getElementById('hostModal').style.display === 'flex') {
         renderHostModalContent(state);
       }
@@ -586,6 +706,21 @@
       const input = document.getElementById(`seatChips_${seatIdx}`);
       if (!input) return;
       socket.emit('hostSetSeatChips', { seatIdx, chips: Number(input.value) });
+    }
+
+    function startActionBarLoop(state) {
+      if (actionBarInterval) clearInterval(actionBarInterval);
+      if (state.turnSeat === -1 || !state.turnDeadline) return;
+      const updateBar = () => {
+        const el = document.getElementById(`turnBar_${state.turnSeat}`);
+        if (!el) return;
+        const rem = Math.max(0, state.turnDeadline - Date.now());
+        const pct = Math.min(100, (rem / (state.turnDurationMs || 15000)) * 100);
+        el.style.width = `${pct.toFixed(1)}%`;
+        if (rem <= 0) clearInterval(actionBarInterval);
+      };
+      updateBar();
+      actionBarInterval = setInterval(updateBar, 100);
     }
 
     function closeHostModal() { document.getElementById('hostModal').style.display = 'none'; }
